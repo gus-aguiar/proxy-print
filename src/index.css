@@ -131,3 +131,31 @@ h2 small { font-weight: 500; color: var(--mute); font-size: .8rem; }
   main > .s-list { grid-column: 1; grid-row: span 2; }
   main > .s-lang, main > .s-page { grid-column: 2; }
 }
+
+/* ---- manual de frente e verso ---- */
+.s-guide { grid-column: 1 / -1; }
+.flips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.flips button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; font: inherit; color: var(--ink); background: none; border: 2px solid var(--line); border-radius: 12px; padding: 8px 6px; cursor: pointer; }
+.flips button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.flips small { color: var(--mute); font-size: .75rem; text-align: center; }
+.flip-art, .tray-art { width: 100%; max-width: 240px; height: auto; display: block; }
+.flip-art .sheet, .tray-art .sheet { fill: var(--field); stroke: var(--ink); stroke-width: 1.5; }
+.flip-art .top { fill: var(--accent); }
+.flip-art .axis line { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.flip-art .arrow, .tray-art .arrow { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.flip-art text, .tray-art text { fill: var(--ink); font-family: inherit; }
+.flip-art text, .tray-art text.c { text-anchor: middle; }
+.flip-art .big { font-size: 16px; font-weight: 700; }
+.flip-art .small, .tray-art .small { font-size: 9px; fill: var(--mute); }
+.flip-art .sheet.no { stroke: var(--mute); stroke-dasharray: 3 2; }
+.flip-art .okc { fill: var(--accent); } .flip-art .noc { fill: var(--mute); }
+.tray-art .printer { fill: var(--accent-soft); stroke: var(--ink); stroke-width: 1.5; }
+.tray-art .slot-in { fill: var(--ink); } .tray-art .led { fill: var(--accent); }
+.tray-art .pencil { fill: none; stroke: var(--mute); stroke-width: 2; stroke-linecap: round; }
+.guide-pics { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 10px; align-items: center; margin-top: 12px; }
+.steps { margin: 12px 0 0; padding-left: 1.3em; font-size: .9rem; line-height: 1.45; }
+.steps li { margin-bottom: 6px; }
+.check { flex-direction: row; align-items: center; gap: 10px; margin-top: 12px; color: var(--ink); min-height: 44px; }
+.check input { width: 22px; height: 22px; min-height: 0; accent-color: var(--accent); }
+@media (min-width: 720px) { .guide-pics { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } }
+.guide-pics .flip-art { max-width: 200px; }

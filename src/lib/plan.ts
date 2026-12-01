@@ -13,6 +13,8 @@ export interface PdfOptions extends LayoutOptions {
   flip: FlipEdge
   /** Deprecated: a sangria agora é preenchida com a própria arte da carta. */
   bleedColor?: [number, number, number]
+  /** Inclui a página do manual de frente e verso no início do PDF. */
+  guidePage?: boolean
   /** Cartas a imprimir. Sem isto, cada imagem é uma carta de face única. */
   items?: PrintItem[]
 }
