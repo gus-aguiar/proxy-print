@@ -1,5 +1,5 @@
-import { PDFDocument, rgb, degrees, StandardFonts, type PDFImage, type PDFPage, type PDFFont } from 'pdf-lib'
-import { BACK_PRESETS, type BackChoice, type BackPreset } from './backs'
+import { PDFDocument, rgb, StandardFonts, clip, endPath, popGraphicsState, pushGraphicsState, rectangle, type PDFImage, type PDFPage } from 'pdf-lib'
+import type { BackChoice } from './backs'
 import { MM, backSlotFor, computeLayout, paginate, type FlipEdge, type Layout, type LayoutOptions, type Slot } from './layout'
 
 export type CutLines = 'none' | 'marks' | 'lines'
@@ -37,33 +37,6 @@ export function planPages(imageCount: number, layout: Layout, back: BackChoice, 
 }
 
 const pt = (mm: number) => mm * MM
-
-function drawPreset(page: PDFPage, s: Slot, bleed: number, pageH: number, p: BackPreset, font: PDFFont) {
-  const x = pt(s.x - bleed)
-  const y = pt(pageH - s.y - s.h - bleed)
-  const w = pt(s.w + 2 * bleed)
-  const h = pt(s.h + 2 * bleed)
-  const ink = rgb(...p.ink)
-  page.drawRectangle({ x, y, width: w, height: h, color: rgb(...p.bg) })
-  const tx = pt(s.x)
-  const ty = pt(pageH - s.y - s.h)
-  const tw = pt(s.w)
-  const th = pt(s.h)
-  if (p.pattern === 'diagonal') {
-    for (let d = -th; d < tw; d += pt(5))
-      page.drawLine({ start: { x: tx + Math.max(d, 0), y: ty + Math.max(-d, 0) }, end: { x: tx + Math.min(d + th, tw), y: ty + Math.min(th, tw - d) }, thickness: 0.6, color: ink, opacity: 0.35 })
-  } else if (p.pattern === 'dots') {
-    for (let i = pt(4); i < tw; i += pt(5)) for (let j = pt(4); j < th; j += pt(5)) page.drawCircle({ x: tx + i, y: ty + j, size: 0.9, color: ink, opacity: 0.45 })
-  }
-  if (p.pattern !== 'plain') {
-    page.drawRectangle({ x: tx + pt(3.5), y: ty + pt(3.5), width: tw - pt(7), height: th - pt(7), borderColor: ink, borderWidth: 1.2 })
-    page.drawRectangle({ x: tx + pt(5), y: ty + pt(5), width: tw - pt(10), height: th - pt(10), borderColor: ink, borderWidth: 0.4 })
-  }
-  const label = 'PROXY'
-  const size = 16
-  const lw = font.widthOfTextAtSize(label, size)
-  page.drawText(label, { x: tx + tw / 2 + size / 2.8, y: ty + th / 2 - lw / 2, size, font, color: ink, rotate: degrees(90) })
-}
 
 function drawCutLines(page: PDFPage, layout: Layout, slots: Slot[], mode: CutLines) {
   if (mode === 'none' || slots.length === 0) return
@@ -115,12 +88,10 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions): Promise<Uin
   const doc = await PDFDocument.create()
   doc.setTitle('Proxies — uso pessoal')
   doc.setCreator('proxy-print')
-  const font = await doc.embedFont(StandardFonts.HelveticaBold)
   const small = await doc.embedFont(StandardFonts.Helvetica)
   const cache = new Map<number, PDFImage>()
   const backImg = o.back.kind === 'image' ? await embed(doc, o.back) : null
-  const back = o.back
-  const preset = back.kind === 'preset' ? (BACK_PRESETS.find((p) => p.id === back.presetId) ?? BACK_PRESETS[0]) : null
+  const art = o.back.kind === 'image' ? o.back.artMm : undefined
 
   for (const plan of planPages(images.length, layout, o.back, o.flip)) {
     const page = doc.addPage([pt(layout.pageW), pt(layout.pageH)])
@@ -135,10 +106,13 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions): Promise<Uin
         let img = cache.get(imageIndex)
         if (!img) cache.set(imageIndex, (img = await embed(doc, images[imageIndex])))
         page.drawImage(img, box)
+      } else if (backImg && art) {
+        // arte maior que carta+sangria: centraliza e recorta exatamente na sangria escolhida
+        page.pushOperators(pushGraphicsState(), rectangle(bx, by, bw, bh), clip(), endPath())
+        page.drawImage(backImg, { x: box.x + (box.width - pt(art.w)) / 2, y: box.y + (box.height - pt(art.h)) / 2, width: pt(art.w), height: pt(art.h) })
+        page.pushOperators(popGraphicsState())
       } else if (backImg) {
         page.drawImage(backImg, { x: bx, y: by, width: bw, height: bh })
-      } else if (preset) {
-        drawPreset(page, s, o.bleed, layout.pageH, preset, font)
       }
     }
     drawCutLines(page, layout, plan.slots.map((p) => p.slot), o.cutLines)

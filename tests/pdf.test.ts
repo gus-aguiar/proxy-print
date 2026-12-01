@@ -10,7 +10,7 @@ const base = { paper: 'a4' as const, margin: 5, bleed: 1, gap: 0, cutLines: 'mar
 
 describe('buildPdf', () => {
   it('gera frente + verso intercalados no tamanho do papel', async () => {
-    const bytes = await buildPdf(Array(10).fill(img), { ...base, back: { kind: 'preset', presetId: 'oceano' } })
+    const bytes = await buildPdf(Array(10).fill(img), { ...base, back: { kind: 'image', ...img, artMm: { w: 69, h: 94 } } })
     const doc = await PDFDocument.load(bytes)
     expect(doc.getPageCount()).toBe(4)
     const { width, height } = doc.getPage(0).getSize()
@@ -27,5 +27,22 @@ describe('buildPdf entradas', () => {
   it('detecta o formato pelos bytes e recusa lixo', async () => {
     await expect(buildPdf([{ bytes: PNG, mime: 'image/jpeg' }], { ...base, back: { kind: 'none' } })).resolves.toBeInstanceOf(Uint8Array)
     await expect(buildPdf([{ bytes: new Uint8Array([1, 2, 3]), mime: 'image/jpeg' }], { ...base, back: { kind: 'none' } })).rejects.toThrow(/inválida/)
+  })
+})
+
+describe('versos prontos', () => {
+  it('arte maior que a carta é recortada na sangria (clip) e centralizada', async () => {
+    const bytes = await buildPdf([img], { ...base, bleed: 1, back: { kind: 'image', ...img, artMm: { w: 69, h: 94 } } })
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false })
+    const page = doc.getPage(1)
+    const raw = (page.node.Contents() as any)
+    const streams = (raw.asArray ? raw.asArray() : [raw]).map((r: any) => doc.context.lookup(r))
+    const { inflateSync } = await import('node:zlib')
+    const text = streams.map((st: any) => { const c = st.getContents(); try { return inflateSync(c).toString('latin1') } catch { return Buffer.from(c).toString('latin1') } }).join('\n')
+    // clip na caixa carta+sangria (63+2 mm de largura) e arte de 69 mm desenhada
+    const w = (65 * MM).toFixed(2).replace(/0+$/, '')
+    expect(text).toMatch(/re\s+W\s+n/)
+    expect(text).toContain(w.slice(0, 5))
+    expect(text).toContain((69 * MM).toFixed(2).slice(0, 5))
   })
 })

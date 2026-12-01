@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { BACK_PRESETS, type BackChoice } from './lib/backs'
+import { BACK_ART, BACK_ART_MM, backArtUrl, backThumbUrl, type BackChoice } from './lib/backs'
 import { PAPERS, computeLayout, type FlipEdge, type PaperId } from './lib/layout'
 import { parseDeckList } from './lib/parse'
 import { DISCLAIMER, buildPdf, type CutLines, type ImageBytes } from './lib/pdf'
@@ -52,7 +52,7 @@ export default function App() {
   const [gap, setGap] = useState(0)
   const [cutLines, setCutLines] = useState<CutLines>('marks')
   const [backMode, setBackMode] = useState<'none' | 'preset' | 'image'>('preset')
-  const [presetId, setPresetId] = useState(BACK_PRESETS[0].id)
+  const [presetId, setPresetId] = useState(BACK_ART[0].id)
   const [backFile, setBackFile] = useState<File | null>(null)
   const [flip, setFlip] = useState<FlipEdge>('long')
   const [busy, setBusy] = useState(false)
@@ -90,7 +90,11 @@ export default function App() {
       const imgs = await pool(unique, 4, fetchImage, () => setStatus(`Baixando imagens… ${++done}/${unique.length}`))
       const byUrl = new Map(unique.map((u, i) => [u, imgs[i]]))
       const back: BackChoice =
-        backMode === 'none' ? { kind: 'none' } : backMode === 'preset' ? { kind: 'preset', presetId } : { kind: 'image', ...(await toPngOrJpeg(backFile!)) }
+        backMode === 'none'
+          ? { kind: 'none' }
+          : backMode === 'preset'
+            ? { kind: 'image', ...(await fetchImage(backArtUrl(presetId))), artMm: BACK_ART_MM }
+            : { kind: 'image', ...(await toPngOrJpeg(backFile!)) }
       setStatus('Montando o PDF…')
       const pdf = await buildPdf(faces.map((f) => byUrl.get(f.imageUrl)!), { paper, margin, bleed, gap, cutLines, back, flip, bleedColor: [0.08, 0.08, 0.08] })
       const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }))
@@ -114,6 +118,7 @@ export default function App() {
   return (
     <main>
       <header>
+        <svg className="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="4" width="22" height="30" rx="3" transform="rotate(-10 18 19)" fill="var(--accent-soft)" /><rect x="12" y="6" width="22" height="30" rx="3" fill="var(--accent)" /><path d="M23 13l1.6 4.4L29 19l-4.4 1.6L23 25l-1.6-4.4L17 19l4.4-1.6z" fill="var(--accent-ink)" /></svg>
         <h1>Proxy Print</h1>
         <p className="sub">Folhas de proxy em PDF, no seu idioma, com verso alinhado para frente e verso.</p>
       </header>
@@ -164,17 +169,17 @@ export default function App() {
         <h2><span>4</span> Verso</h2>
         <div className="backs" role="radiogroup" aria-label="Verso">
           <button role="radio" aria-checked={backMode === 'none'} className={backMode === 'none' ? 'on' : ''} onClick={() => setBackMode('none')}>
-            <i className="sw none" />Sem verso
+            <i className="sw none" /><span>Sem verso</span>
           </button>
-          {BACK_PRESETS.map((p) => (
+          {BACK_ART.map((p) => (
             <button key={p.id} role="radio" aria-checked={backMode === 'preset' && presetId === p.id} className={backMode === 'preset' && presetId === p.id ? 'on' : ''} onClick={() => { setBackMode('preset'); setPresetId(p.id) }}>
-              <i className={`sw ${p.pattern}`} style={{ ['--bg' as string]: `rgb(${p.bg.map((v) => v * 255).join(',')})`, ['--ink' as string]: `rgb(${p.ink.map((v) => v * 255).join(',')})` }} />
-              {p.label}
+              <img className="sw" src={backThumbUrl(p.id)} alt="" loading="lazy" width={120} height={163} />
+              <span>{p.label}</span>
             </button>
           ))}
           <label className={`upload ${backMode === 'image' ? 'on' : ''}`}>
             <i className="sw img" style={backPreview ? { backgroundImage: `url(${backPreview})` } : undefined} />
-            {backFile ? backFile.name : 'Enviar imagem'}
+            <span>{backFile ? backFile.name : 'Enviar imagem'}</span>
             <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setBackFile(f); setBackMode('image') } }} />
           </label>
         </div>
@@ -186,6 +191,7 @@ export default function App() {
             </select>
           </label>
         )}
+        {backMode === 'preset' && <p className="hint">Arte original em 300 dpi, com 3 mm de sangria própria. {BACK_ART.find((b) => b.id === presetId)?.ink}.</p>}
         {backMode !== 'none' && <p className="hint">Cada folha de frente ganha logo depois uma de verso, espelhada. Imprima em 100% (sem “ajustar à página”).</p>}
       </section>
 

@@ -70,7 +70,7 @@ describe('alinhamento do verso', () => {
 
   it('cada página de frente ganha um verso com o mesmo número de cartas', () => {
     const l = computeLayout({ paper: 'a4', margin: 5, bleed: 0, gap: 0 })
-    const plan = planPages(20, l, { kind: 'preset', presetId: 'noite' }, 'long')
+    const plan = planPages(20, l, { kind: 'image', bytes: new Uint8Array(), mime: 'image/jpeg' }, 'long')
     expect(plan.map((p) => `${p.side}:${p.sheet}:${p.slots.length}`)).toEqual([
       'front:1:9', 'back:1:9', 'front:2:9', 'back:2:9', 'front:3:2', 'back:3:2',
     ])
