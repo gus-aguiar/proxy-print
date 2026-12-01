@@ -159,3 +159,15 @@ h2 small { font-weight: 500; color: var(--mute); font-size: .8rem; }
 .check input { width: 22px; height: 22px; min-height: 0; accent-color: var(--accent); }
 @media (min-width: 720px) { .guide-pics { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } }
 .guide-pics .flip-art { max-width: 200px; }
+.switch { flex-direction: row; align-items: center; gap: 10px; color: var(--ink); font-size: .95rem; font-weight: 600; min-height: 44px; cursor: pointer; }
+.switch input { appearance: none; width: 46px; height: 28px; min-height: 0; padding: 0; border-radius: 999px; background: var(--line); position: relative; cursor: pointer; transition: background .15s; flex: none; }
+.switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform .15s; }
+.switch input:checked { background: var(--accent); }
+.switch input:checked::after { transform: translateX(18px); }
+.switch + .hint { margin-top: 2px; }
+.switch ~ .backs { margin-top: 10px; }
+.guide-link { display: inline-block; margin-top: 12px; min-height: 44px; }
+.guide-modal .flips { margin-top: 4px; }
+@media (max-width: 719px) {
+  .guide-modal { width: 100vw; max-width: 100vw; margin: auto 0 0; max-height: 90vh; border-radius: 18px 18px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+}

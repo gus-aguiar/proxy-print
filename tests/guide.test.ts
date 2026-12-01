@@ -25,6 +25,8 @@ describe('manual de frente e verso', () => {
     expect(await n({})).toBe(4)
     expect(await n({ guidePage: true })).toBe(5)
     expect(await n({ guidePage: true, backOrder: 'interleaved' })).toBe(6)
+    // verso desligado: só frentes, sem manual
+    expect(await n({ guidePage: true, back: { kind: 'none' } })).toBe(2)
   })
   it('folha de teste tem frente e verso no tamanho do papel', async () => {
     for (const flip of ['long', 'short'] as const) {

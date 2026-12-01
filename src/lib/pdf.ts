@@ -74,10 +74,11 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (do
   doc.setSubject(DISCLAIMER)
   const spot = disclaimerSpot(layout, o.bleed)
   let pageNo = 0
-  if (o.guidePage) {
+  const hasBacks = plans.some((p) => p.side === 'back')
+  // manual só faz sentido com verso
+  if (o.guidePage && hasBacks) {
     // manual na 1ª folha; no duplex automático ganha uma página em branco para não desalinhar frente/verso
     const order = o.backOrder ?? 'end'
-    const hasBacks = plans.some((p) => p.side === 'back')
     const extra = hasBacks && order === 'interleaved' ? 2 : 1
     drawGuidePage(doc.addPage([pt(layout.pageW), pt(layout.pageH)]), layout, o.flip, order, pageRanges(plans, extra), small, await doc.embedFont(StandardFonts.HelveticaBold))
     if (extra === 2) doc.addPage([pt(layout.pageW), pt(layout.pageH)])
