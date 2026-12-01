@@ -1,7 +1,7 @@
 /** Mensagem em português para erros de rede/Scryfall. */
 export function friendlyError(e: unknown): string {
   const err = e as Error
-  if (err instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(err?.message ?? ''))
+  if (/failed to fetch|networkerror|network error|load failed/i.test(err?.message ?? ''))
     return 'Sem conexão com a Scryfall. Confira a internet e tente de novo.'
   return err?.message || 'Algo deu errado. Tente de novo.'
 }

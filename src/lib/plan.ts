@@ -85,3 +85,8 @@ export function footerSpace(layout: Layout, bleed: number): number {
 export type ImageBytes = { bytes: Uint8Array; mime: 'image/png' | 'image/jpeg' }
 
 export const DISCLAIMER = 'Proxy não oficial — uso pessoal, não vender. Magic: The Gathering © Wizards of the Coast. Imagens via Scryfall.'
+
+/** Espaço livre (mm) à esquerda da grade. */
+export function sideSpace(layout: Layout, bleed: number): number {
+  return Math.min(...layout.slots.map((s) => s.x)) - bleed
+}

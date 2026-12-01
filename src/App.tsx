@@ -14,6 +14,9 @@ const SAMPLE = `1 Sol Ring
 2 Counterspell
 1 Delver of Secrets`
 
+/** escolha de arte vale para o mesmo nome E a mesma edição escrita na lista */
+const pickKey = (lang: string, e: { name: string; set?: string; collector?: string }) => `${lang}|${e.name.toLowerCase()}|${e.set ?? ''}|${e.collector ?? ''}`
+
 const sf = new ScryfallClient({ cache: idbKV('api') })
 const imgCache = idbKV('img')
 
@@ -203,7 +206,7 @@ export default function App() {
       setProgress({ label: 'Buscando cartas na Scryfall', done: 0, total: 1 })
       const r = await resolveDeck(entries, lang, sf, (d, t) => setProgress({ label: 'Buscando cartas na Scryfall', done: d, total: t }))
       const kept = r.cards.map((c) => {
-        const p = picks.current.get(`${lang}|${c.entry.name.toLowerCase()}`)
+        const p = picks.current.get(pickKey(lang, c.entry))
         return p ? { ...c, printing: p, fallback: p.lang !== lang } : c
       })
       setCards(kept)
@@ -211,7 +214,7 @@ export default function App() {
       setResolvedFor(`${lang}|${text}`)
       setPageIdx(0)
       const n = r.cards.reduce((s, c) => s + c.entry.qty, 0)
-      setStatus(`${n} ${n === 1 ? 'carta encontrada' : 'cartas encontradas'} em ${fmtSeconds(performance.now() - t0)} s. Toque numa carta para trocar a arte.`)
+      setStatus(`${n} ${n === 1 ? 'carta encontrada' : 'cartas encontradas'} ${performance.now() - t0 < 100 ? '(do cache)' : `em ${fmtSeconds(performance.now() - t0)} s`}. Toque numa carta para trocar a arte.`)
     } catch (e) {
       setError(friendlyError(e))
     } finally {
@@ -300,7 +303,7 @@ export default function App() {
           {(['margin', 'bleed', 'gap'] as const).map((f) => (
             <label key={f}>{{ margin: 'Margem (mm)', bleed: 'Sangria (mm)', gap: 'Espaço entre cartas (mm)' }[f]}
               <input
-                type="number" inputMode="decimal" min={LIMITS[f].min} max={LIMITS[f].max} step={0.5} value={fields[f]}
+                type="text" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" min={LIMITS[f].min} max={LIMITS[f].max} step={0.5} value={fields[f]}
                 onChange={(e) => {
                   setFields((x) => ({ ...x, [f]: e.target.value }))
                   const n = parseFloat(e.target.value.replace(',', '.'))
@@ -438,7 +441,7 @@ export default function App() {
           lang={lang}
           onClose={() => setPicking(null)}
           onPick={(p) => {
-            picks.current.set(`${lang}|${cards[picking].entry.name.toLowerCase()}`, p)
+            picks.current.set(pickKey(lang, cards[picking].entry), p)
             setCards((cs) => cs.map((c, i) => (i === picking ? { ...c, printing: p, fallback: p.lang !== lang } : c)))
           }}
         />

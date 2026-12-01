@@ -3,7 +3,7 @@ import { inflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { friendlyError, fmtSeconds } from '../src/lib/errors'
 import { backSlotFor, clampMm, computeLayout } from '../src/lib/layout'
-import { buildPdf } from '../src/lib/pdf'
+import { buildPdf, disclaimerSpot } from '../src/lib/pdf'
 import { coverRect, footerSpace, planPages } from '../src/lib/plan'
 
 const L = computeLayout({ paper: 'a4', margin: 5, bleed: 0, gap: 0 })
@@ -55,6 +55,7 @@ describe('campos e rodapé', () => {
   it('erros em português e decimal com vírgula', () => {
     expect(friendlyError(new TypeError('Failed to fetch'))).toMatch(/Sem conexão/)
     expect(friendlyError(new Error('Scryfall respondeu 500'))).toBe('Scryfall respondeu 500')
+    expect(friendlyError(new TypeError('x is undefined'))).toBe('x is undefined')
     expect(fmtSeconds(1000)).toBe('1,0')
   })
 })
@@ -89,4 +90,17 @@ describe('PDF', () => {
     const y = parseFloat(tm![2] ?? tm![4])
     expect(y / (72 / 25.4)).toBeGreaterThanOrEqual(4)
   })
+})
+
+describe('aviso "não vender" sempre impresso', () => {
+  for (const [paper, margin, bleed] of [['a4', 5, 0], ['a4', 5, 2], ['a4', 5, 3], ['letter', 5, 0], ['letter', 3, 3], ['a4', 3, 0]] as const)
+    it(`${paper} margem ${margin} sangria ${bleed}`, async () => {
+      const layout = computeLayout({ paper, margin, bleed, gap: 0 })
+      const spot = disclaimerSpot(layout, bleed)
+      // centro do espaço livre: longe da borda e fora das cartas
+      expect(spot.at).toBeGreaterThanOrEqual(2.5)
+      const bytes = await buildPdf([img], { ...base, paper, margin, bleed, back: { kind: 'none' } })
+      const { text } = await pageText(bytes, 0)
+      expect(text).toMatch(/Tj/)
+    })
 })
