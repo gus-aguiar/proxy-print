@@ -71,7 +71,7 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (do
   const backImg = o.back.kind === 'image' ? await embed(doc, o.back) : null
   const art = o.back.kind === 'image' ? o.back.artMm : undefined
 
-  const plans = planPages(o.items ?? images.length, layout, o.back, o.flip, o.backOrder)
+  const plans = planPages(o.items ?? images.length, layout, o.back, o.flip, o.backOrder, o.rotateArt)
   doc.setSubject(DISCLAIMER)
   const spot = disclaimerSpot(layout, o.bleed)
   let pageNo = 0
@@ -81,7 +81,7 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (do
     // manual na 1ª folha; no duplex automático ganha uma página em branco para não desalinhar frente/verso
     const order = o.backOrder ?? 'end'
     const extra = hasBacks && order === 'interleaved' ? 2 : 1
-    drawGuidePage(doc.addPage([pt(layout.pageW), pt(layout.pageH)]), layout, o.flip, order, pageRanges(plans, extra), small, await doc.embedFont(StandardFonts.HelveticaBold))
+    drawGuidePage(doc.addPage([pt(layout.pageW), pt(layout.pageH)]), layout, o.flip, order, !!o.rotateArt, pageRanges(plans, extra), small, await doc.embedFont(StandardFonts.HelveticaBold))
     if (extra === 2) doc.addPage([pt(layout.pageW), pt(layout.pageH)])
   }
   for (const plan of plans) {

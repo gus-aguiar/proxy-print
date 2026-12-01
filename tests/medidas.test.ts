@@ -85,16 +85,27 @@ describe('medidas reais do PDF', () => {
   })
   const corner = (o: FlipEdge) => ({ long: 'tr', short: 'bl', none: 'tl', rot180: 'br' })[o]
   for (const flip of ['long', 'short', 'none', 'rot180'] as const)
-    it(`verso "${flip}": verso da carta 1 no canto ${corner(flip)}${flip === 'rot180' ? ', arte girada 180°' : ''}, 63×88 mm`, async () => {
-      const d = await draw(await buildPdf([img], { ...base, flip, back: { kind: 'image', ...img, artMm: { w: 63, h: 88 } } }), 1)
-      const b = d.imgs[0]
-      near(b.w, 63)
-      near(b.h, 88)
-      const right = b.x > 105
-      const bottom = b.y < 148.5
-      expect(`${bottom ? 'b' : 't'}${right ? 'r' : 'l'}`).toBe(corner(flip))
-      expect(b.rotated).toBe(flip === 'rot180')
-    })
+    for (const rotateArt of [false, true]) {
+      const rotated = (flip === 'rot180') !== rotateArt
+      it(`verso "${flip}"${rotateArt ? ' + girar arte' : ''}: carta 1 no canto ${corner(flip)}, arte ${rotated ? 'girada 180°' : 'em pé'}, 63×88 mm`, async () => {
+        const d = await draw(await buildPdf([img], { ...base, flip, rotateArt, back: { kind: 'image', ...img, artMm: { w: 63, h: 88 } } }), 1)
+        const b = d.imgs[0]
+        near(b.w, 63)
+        near(b.h, 88)
+        // girar a arte não move a posição
+        expect(`${b.y < 148.5 ? 'b' : 't'}${b.x > 105 ? 'r' : 'l'}`).toBe(corner(flip))
+        expect(b.rotated).toBe(rotated)
+        // a frente nunca gira
+        const f = (await draw(await buildPdf([img], { ...base, flip, rotateArt, back: { kind: 'none' } }), 0)).imgs[0]
+        expect(f.rotated).toBe(false)
+      })
+      it(`folha de teste "${flip}"${rotateArt ? ' + girar arte' : ''}: seta do verso aponta para ${rotated ? 'baixo' : 'cima'} em todas as cartas`, async () => {
+        const d = await draw(await buildTestSheet({ paper: 'a4', margin: 5, bleed: 0, gap: 0, flip, rotateArt }), 1)
+        const shafts = d.lines.filter((l) => Math.abs(l.x1 - l.x2) < 1e-6 && Math.abs(Math.abs(l.y2 - l.y1) - 18) < 0.01)
+        expect(shafts.length).toBe(9)
+        for (const l of shafts) expect(l.y2 > l.y1).toBe(!rotated)
+      })
+    }
   it('folha de teste: régua de 100,0 mm (101 marcas, 1 mm entre elas) e escala aplicada nela', async () => {
     for (const scale of [100, 102.5]) {
       const d = await draw(await buildTestSheet({ paper: 'a4', margin: 5, bleed: 0, gap: 0, flip: 'long', scale }), 0)

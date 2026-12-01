@@ -65,8 +65,9 @@ export function DuplexGuide(props: {
   onTestSheet: () => void
   busy: boolean
   onClose: () => void
+  rotateArt?: boolean
 }) {
-  const { flip, setFlip, order, ranges, onTestSheet, busy, onClose } = props
+  const { flip, setFlip, order, ranges, onTestSheet, busy, onClose, rotateArt } = props
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -103,7 +104,7 @@ export function DuplexGuide(props: {
         {order === 'end' && <TrayArt flip={flip} />}
       </div>
       <ol className="steps">
-        {guideSteps(flip, order, ranges).map((s, i) => <li key={i}>{s}</li>)}
+        {guideSteps(flip, order, ranges, rotateArt).map((s, i) => <li key={i}>{s}</li>)}
       </ol>
       <button className="secondary" disabled={busy} onClick={onTestSheet}>Baixar folha de teste (2 páginas)</button>
     </dialog>

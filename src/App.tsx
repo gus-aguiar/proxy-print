@@ -148,6 +148,7 @@ export default function App() {
   const [presetId, setPresetId] = useState(BACK_ART[0].id)
   const [backFile, setBackFile] = useState<File | null>(null)
   const [flip, setFlip] = useState<FlipEdge>('long')
+  const [rotateArt, setRotateArt] = useState(false)
   const [scale, setScale] = useState<number>(LIMITS.scale.def)
   const [scaleField, setScaleField] = useState(String(LIMITS.scale.def))
   const [backOrder, setBackOrder] = useState<BackOrder>('end')
@@ -193,8 +194,8 @@ export default function App() {
     return { faces, items }
   }, [cards, backChoiceKind])
   const pages = useMemo(
-    () => (typeof layout === 'string' || !items.length ? [] : planPages(items, layout, { kind: backChoiceKind } as BackChoice, flip, backOrder)),
-    [layout, items, backChoiceKind, flip, backOrder],
+    () => (typeof layout === 'string' || !items.length ? [] : planPages(items, layout, { kind: backChoiceKind } as BackChoice, flip, backOrder, rotateArt)),
+    [layout, items, backChoiceKind, flip, backOrder, rotateArt],
   )
   const fullGrid = useMemo(() => {
     try {
@@ -251,7 +252,7 @@ export default function App() {
       // cópias: os buffers vão para o worker (transfer) e o cache precisa dos originais
       const images = faces.map((f) => ({ ...imgs.get(f.large)!, bytes: imgs.get(f.large)!.bytes.slice() }))
       const pdf = await runWorker(
-        { images, options: { paper, margin, bleed, gap, cutLines, back, flip, backOrder, items, guidePage: withBack && guidePage, scale } },
+        { images, options: { paper, margin, bleed, gap, cutLines, back, flip, backOrder, items, guidePage: withBack && guidePage, scale, rotateArt } },
         (d, t) => setProgress({ label: 'Montando o PDF', done: d, total: t }),
       )
       const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }))
@@ -276,7 +277,7 @@ export default function App() {
     try {
       if (typeof layout === 'string') throw new Error(layout)
       const { buildTestSheet } = await import('./lib/guide')
-      const pdf = await buildTestSheet({ paper, margin, bleed, gap, flip, scale })
+      const pdf = await buildTestSheet({ paper, margin, bleed, gap, flip, scale, rotateArt })
       const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }))
       const a = document.createElement('a')
       a.href = url
@@ -439,7 +440,12 @@ export default function App() {
         )}
         <h3 className="sub-h">Orientação do verso</h3>
         <OrientPicker value={flip} onChange={setFlip} options={BACK_ORIENTS} />
-        <p className="hint">Versos saindo ao contrário? Imprima a folha de teste (no “Como imprimir”): o nome que aparecer atrás da carta 1 é a opção certa.</p>
+        <label className="switch">
+          <input type="checkbox" role="switch" checked={rotateArt} onChange={(e) => setRotateArt(e.target.checked)} />
+          <span>Girar arte do verso 180°</span>
+        </label>
+        <p className="hint">Gira só a imagem dentro de cada carta, sem mudar a posição. Use se as posições batem mas o verso sai de ponta-cabeça.</p>
+        <p className="hint">Versos fora do lugar? Imprima a folha de teste (no “Como imprimir”): o nome atrás da carta 1 é a posição certa, e a seta do verso mostra se precisa girar a arte.</p>
         <button className="link guide-link" onClick={() => setGuideOpen(true)} aria-haspopup="dialog">Como imprimir frente e verso?</button>
         <label className="check">
           <input type="checkbox" checked={guidePage} onChange={(e) => setGuidePage(e.target.checked)} />
@@ -470,7 +476,7 @@ export default function App() {
 
       {withBack && guideOpen && (
         <DuplexGuide
-          flip={flip} setFlip={setFlip} order={backOrder}
+          flip={flip} setFlip={setFlip} order={backOrder} rotateArt={rotateArt}
           ranges={pages.length ? pageRanges(pages, guidePage ? (backOrder === 'interleaved' && pages.some((p) => p.side === 'back') ? 2 : 1) : 0) : undefined}
           onTestSheet={testSheet} busy={busy} onClose={() => setGuideOpen(false)}
         />
