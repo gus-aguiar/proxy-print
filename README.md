@@ -1,18 +1,31 @@
 # Proxy Print
 
-Gerador de folhas de proxy de MTG em PDF, 100% no navegador (React + TS + Vite + pdf-lib).
+**Print-ready Magic: The Gathering proxy sheets, entirely in the browser.** Paste a deck list, pick a language and the art for each card, choose a card back and download a PDF whose back pages land exactly behind the fronts.
 
-- **Idioma:** busca a impressão localizada na Scryfall; sem ela, usa inglês e avisa quais cartas.
-- **Verso:** desenhos prontos ou imagem enviada; cada folha de frente ganha uma folha de verso espelhada (borda longa ou curta) com o mesmo número de cartas.
-- **Página:** A4 ou Carta, margem, sangria, espaço entre cartas, marcas ou linhas de corte.
-- **Scryfall:** < 10 req/s (fila com 110 ms entre chamadas, retry em 429) e cache de 24 h no `localStorage`.
+Demo: https://proxy-print.72-60-148-65.sslip.io
 
-Proxy não oficial — uso pessoal, não vender. Não afiliado à Wizards of the Coast nem à Scryfall.
+![Arts, preview and backs](docs/img/preview.png)
+
+- **Language:** localized printings from Scryfall, English fallback (listed on screen).
+- **Art picker:** tap a card to choose any printing (requested language first, then English).
+- **Card backs:** 11 original designs generated from code at 300 dpi, or upload your own. Backs go at the end of the PDF (default) or interleaved for automatic duplex; long- or short-edge flip.
+- **Page:** A4 or Letter, margin, bleed, gap, crop marks or cut lines; page-by-page preview before downloading.
+- **Fast and polite with Scryfall:** batched lookups (`/cards/collection` + OR searches), ~2 req/s on search endpoints, honours `Retry-After`, 24 h IndexedDB cache. A 107-card deck goes from search to PDF in ~8 s (0.3 s cached) — see `docs/PERFORMANCE.md`.
+- PDF built with `pdf-lib` in a Web Worker. No backend.
+
+Unofficial proxy tool for personal use — **not for sale**. Not affiliated with Wizards of the Coast or Scryfall.
+
+## Rodar / Run
 
 ```bash
-npm ci && npm run dev     # desenvolvimento
-npm test                  # vitest (parser, layout, alinhamento do verso, Scryfall, PDF)
+npm ci && npm run dev     # dev server
+npm test                  # vitest: parser, layout + duplex alignment, Scryfall batching/rate limit/cache, PDF, backs, contrast
 npm run build
+npm run backs             # regenerate the 300 dpi card backs (scripts/backs-art.mjs)
 ```
 
-Deploy: `docs/DEPLOY.md`. Prod: https://proxy-print.72-60-148-65.sslip.io
+## Em português
+
+Gerador de folhas de proxy de MTG em PDF, 100% no navegador: cola a lista, escolhe idioma e arte de cada carta, verso (galeria própria ou upload) e baixa o PDF com o verso alinhado para frente e verso. Proxy não oficial, uso pessoal, não vender.
+
+Deploy: `docs/DEPLOY.md` · Decisões e escopo: `STRATEGY.md` · Pendências do Gustavo: `docs/DECISOES-PENDENTES.md`

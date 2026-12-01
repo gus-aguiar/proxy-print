@@ -4,7 +4,7 @@ import { idbKV } from './lib/cache'
 import { fetchImages } from './lib/images'
 import { PAPERS, computeLayout, type FlipEdge, type Layout, type PaperId } from './lib/layout'
 import { parseDeckList } from './lib/parse'
-import { DISCLAIMER, planPages, type BackOrder, type CutLines, type PlannedPage } from './lib/pdf'
+import { DISCLAIMER, planPages, type BackOrder, type CutLines, type PlannedPage } from './lib/plan'
 import { LANGUAGES, ScryfallClient, listPrintings, resolveDeck, type Printing, type ResolvedCard } from './lib/scryfall'
 import type { WorkerIn, WorkerOut } from './pdf.worker'
 

@@ -1,0 +1,29 @@
+{
+  "slug": "proxy-print",
+  "name": "Proxy Print",
+  "theme": "magic",
+  "tagline": "Print-ready MTG proxy sheets in your language, with the art you pick and aligned card backs.",
+  "problem": "Printing playtest proxies means juggling languages, arts and duplex alignment by hand; this does it in the browser in seconds.",
+  "highlights": [
+    "Duplex alignment proven by tests: every back slot is the mirror of its front for long- and short-edge flips, A4 and Letter.",
+    "Batched Scryfall access (collection + OR queries) took a 107-card deck from failing on rate limits / 57 s to 8 s, 0.3 s cached.",
+    "11 original card backs generated from code at 300 dpi, clipped exactly at the chosen bleed."
+  ],
+  "stack": ["React", "TypeScript", "Vite", "pdf-lib", "Web Worker", "IndexedDB", "Docker", "Caddy"],
+  "links": {
+    "demo": "https://proxy-print.72-60-148-65.sslip.io",
+    "repo": "https://github.com/gus-aguiar/proxy-print"
+  },
+  "status": {
+    "monitorId": null,
+    "healthUrl": "https://proxy-print.72-60-148-65.sslip.io/health"
+  },
+  "smoke": [
+    "Paste a 100-card list, pick Portuguese, search",
+    "Swap one card's art from the printings gallery",
+    "Pick a back, check the page preview, download the PDF"
+  ],
+  "media": { "cover": null, "video": null },
+  "featured": false,
+  "order": 99
+}

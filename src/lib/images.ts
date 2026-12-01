@@ -1,5 +1,5 @@
 import type { KV } from './cache'
-import type { ImageBytes } from './pdf'
+import type { ImageBytes } from './plan'
 
 /** Baixa imagens com limite de paralelismo, cache (IndexedDB) e progresso. */
 export async function fetchImages(
