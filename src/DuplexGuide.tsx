@@ -132,6 +132,16 @@ function NameTile({ text }: { text: string }) {
   )
 }
 
+function NothingTile() {
+  return (
+    <svg viewBox="0 0 64 80" aria-hidden="true" className="answer-art">
+      <rect x="4" y="4" width="56" height="72" rx="3" className="card" />
+      <text x="9" y="16" className="ghost">CARTA 1</text>
+      <text x="32" y="48" className="pbig">?</text>
+    </svg>
+  )
+}
+
 function ArrowsTile({ same }: { same: boolean }) {
   return (
     <svg viewBox="0 0 64 80" aria-hidden="true" className="answer-art">
@@ -193,7 +203,7 @@ export function DuplexGuide(props: {
   const { flip, setFlip, order, ranges, onTestSheet, busy, onClose, rotateArt, onApply } = props
   const ref = useRef<HTMLDialogElement>(null)
   const [step, setStep] = useState(1)
-  const [name, setName] = useState<FlipEdge | null>(null)
+  const [name, setName] = useState<FlipEdge | 'nothing' | null>(null)
   const [arrow, setArrow] = useState<boolean | null>(null)
   const [pages, setPages] = useState<boolean | null>(order === 'interleaved' ? true : null)
   const [result, setResult] = useState<WizardResult | null>(null)
@@ -218,9 +228,10 @@ export function DuplexGuide(props: {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
   }
   const auto = order === 'interleaved'
-  const ready = name !== null && arrow !== null && pages !== null
+  const nothing = name === 'nothing'
+  const ready = name !== null && !nothing && arrow !== null && pages !== null
   const finish = () => {
-    const r = wizardResult({ name: name!, arrowSameSide: arrow!, pagesMatch: pages! })
+    const r = wizardResult({ name: name as FlipEdge, arrowSameSide: arrow!, pagesMatch: pages! })
     onApply(r)
     setResult(r)
     setStep(4)
@@ -266,7 +277,8 @@ export function DuplexGuide(props: {
           <RefeedArt />
           <ol className="wiz-list">
             <li>Pegue as 2 folhas que saíram. <strong>Não mude a ordem.</strong></li>
-            <li>Vire a pilha <strong>como uma página de livro</strong>: o lado direito passa para a esquerda. O lado impresso agora fica para baixo.</li>
+            <li>Vire a pilha <strong>como uma página de livro</strong>: o lado direito passa para a esquerda.</li>
+            <li>O lado <strong>em branco</strong> tem que ficar onde a impressora imprime. Na dúvida, veja o desenho na bandeja da sua impressora, ou faça como na 1ª vez: o lado em branco no mesmo lugar onde estava a folha nova.</li>
             <li>Ponha de volta na bandeja <strong>em pé, como estava antes</strong>, com a mesma borda entrando primeiro.</li>
             <li>Em “Páginas”, escreva <strong>3-4</strong> e imprima.</li>
           </ol>
@@ -279,7 +291,14 @@ export function DuplexGuide(props: {
         <div className="wiz">
           <h4 className="wiz-title" tabIndex={-1}>Passo 3 de 3: olhe contra a luz</h4>
           <p>Pegue a <strong>folha 1</strong> (escrito FOLHA 1 nas cartas). Com a frente virada para você, segure contra uma janela ou lâmpada.</p>
-          <Choice legend="1. Que nome roxo aparece atrás da CARTA 1 (canto de cima, à esquerda)? Ele aparece espelhado, como num espelho." value={name} onPick={(v) => { setName(v); next(0) }} options={NAMES.map((n) => ({ v: n.id, label: n.text.charAt(0) + n.text.slice(1).toLowerCase(), art: <NameTile text={n.text} /> }))} />
+          <Choice legend="1. Que nome roxo aparece atrás da CARTA 1 (canto de cima, à esquerda)? Ele aparece espelhado, como num espelho." value={name} onPick={(v) => { setName(v); next(0) }} options={[...NAMES.map((n) => ({ v: n.id as FlipEdge | 'nothing', label: n.text.charAt(0) + n.text.slice(1).toLowerCase(), art: <NameTile text={n.text} /> })), { v: 'nothing' as const, label: 'Não aparece nome nenhum', art: <NothingTile /> }]} />
+          {nothing && (
+            <div className="wiz-key" role="alert">
+              <p><strong>O verso saiu por cima da frente.</strong> Isso acontece quando o lado impresso fica onde a impressora imprime.</p>
+              <p>Pegue 2 folhas novas e repita: imprima as páginas 1-2, vire a pilha como página de livro e, desta vez, ponha <strong>o lado impresso para o outro lado</strong>. Depois imprima 3-4.</p>
+              <button className="secondary" onClick={() => { setName(null); setStep(2) }}>Refazer o passo 2</button>
+            </div>
+          )}
           <Choice legend="2. A seta roxa aponta para o mesmo lado da seta preta?" value={arrow} onPick={(v) => { setArrow(v); next(1) }} options={[{ v: true, label: 'Sim, mesmo lado', art: <ArrowsTile same /> }, { v: false, label: 'Não, ao contrário', art: <ArrowsTile same={false} /> }]} />
           {!auto && <Choice legend="3. No meio das cartas, aparece “verso da folha 1”?" value={pages} onPick={(v) => { setPages(v); next(2) }} options={[{ v: true, label: 'Sim', art: <PagesTile match /> }, { v: false, label: 'Não, outra folha', art: <PagesTile match={false} /> }]} />}
           <div className="wiz-nav wiz-step3-nav"><button className="link" onClick={() => setStep(auto ? 1 : 2)}>← Voltar</button><button className="primary" disabled={!ready} onClick={finish}>{ready ? 'Configurar' : 'Responda as perguntas'}</button></div>
