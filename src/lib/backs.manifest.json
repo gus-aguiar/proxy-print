@@ -1,0 +1,57 @@
+[
+  {
+    "id": "mandala-violeta",
+    "label": "Mandala Violeta",
+    "ink": "tinta média"
+  },
+  {
+    "id": "runas-arcanas",
+    "label": "Runas Arcanas",
+    "ink": "tinta média"
+  },
+  {
+    "id": "ceu-estrelado",
+    "label": "Céu Estrelado",
+    "ink": "tinta alta"
+  },
+  {
+    "id": "geometria-sagrada",
+    "label": "Geometria Sagrada",
+    "ink": "tinta média"
+  },
+  {
+    "id": "portal-lunar",
+    "label": "Portal Lunar",
+    "ink": "tinta média"
+  },
+  {
+    "id": "vitral-deco",
+    "label": "Vitral Deco",
+    "ink": "tinta alta"
+  },
+  {
+    "id": "cristal-ametista",
+    "label": "Cristal Ametista",
+    "ink": "tinta alta"
+  },
+  {
+    "id": "labirinto-astral",
+    "label": "Labirinto Astral",
+    "ink": "tinta média"
+  },
+  {
+    "id": "ondas-etereas",
+    "label": "Ondas Etéreas",
+    "ink": "tinta alta"
+  },
+  {
+    "id": "sigilo-estelar",
+    "label": "Sigilo Estelar",
+    "ink": "tinta média"
+  },
+  {
+    "id": "ametista-traco",
+    "label": "Ametista Traço (pouca tinta)",
+    "ink": "economiza tinta"
+  }
+]
