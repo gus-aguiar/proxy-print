@@ -1,0 +1,45 @@
+import type { FlipEdge } from './layout'
+import type { BackOrder, PlannedPage } from './plan'
+
+export interface PageRanges {
+  fronts: [number, number]
+  backs: [number, number] | null
+}
+
+/** Faixas de páginas (1-based) das frentes e dos versos no PDF, com `offset` páginas antes (ex.: o manual). */
+export function pageRanges(pages: Pick<PlannedPage, 'side'>[], offset = 0): PageRanges {
+  const idx = (side: 'front' | 'back') => pages.map((p, i) => (p.side === side ? i + 1 + offset : 0)).filter(Boolean)
+  const f = idx('front')
+  const b = idx('back')
+  return { fronts: [f[0] ?? 0, f[f.length - 1] ?? 0], backs: b.length ? [b[0], b[b.length - 1]] : null }
+}
+
+const range = (r: [number, number]) => (r[0] === r[1] ? `página ${r[0]}` : `páginas ${r[0]} a ${r[1]}`)
+
+/** Passo a passo de frente e verso. Mesmo texto na tela e na página do PDF (só caracteres WinAnsi). */
+export function guideSteps(flip: FlipEdge, order: BackOrder, r?: PageRanges): string[] {
+  const borda = flip === 'long' ? 'borda longa' : 'borda curta'
+  const first = 'Configure: papel em Retrato, escala 100% / Tamanho real (desligue "Ajustar à página").'
+  const test = 'Antes do deck, imprima a folha de teste (2 páginas) do mesmo jeito que vai imprimir as cartas.'
+  const check = 'Olhe a folha contra a luz: as cruzes da frente e do verso devem coincidir. Até 1 mm de desvio é normal; a sangria disfarça.'
+  if (order === 'interleaved')
+    return [
+      first,
+      `Ative "Frente e verso" (duplex) e escolha virar pela ${borda}, igual ao que está marcado aqui.`,
+      test,
+      check,
+      r ? `Imprima tudo de uma vez (${range([r.fronts[0], r.backs?.[1] ?? r.fronts[1]])}).` : 'Imprima tudo de uma vez.',
+    ]
+  const turn =
+    flip === 'long'
+      ? 'Vire a pilha pela borda longa, como página de livro: a borda de cima continua entrando primeiro na impressora.'
+      : 'Vire a pilha pela borda curta, como bloco de notas: agora a borda de baixo entra primeiro na impressora.'
+  return [
+    first,
+    'Descubra sua bandeja: risque uma seta a lápis na face de cima de uma folha em branco, apontando para dentro da impressora, e imprima a página 1 do teste. A seta ficou do lado impresso ou do outro? Agora você sabe qual face a impressora usa.',
+    r ? `Imprima só as frentes (${range(r.fronts)}).` : 'Imprima só as páginas de frente.',
+    `${turn} Recoloque com a face já impressa para o lado que a impressora NÃO imprime.`,
+    r?.backs ? `Imprima os versos (${range(r.backs)}), na mesma ordem. Se as folhas saírem invertidas, marque "Ordem inversa".` : 'Imprima as páginas de verso, na mesma ordem.',
+    check,
+  ]
+}

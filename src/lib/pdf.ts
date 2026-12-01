@@ -1,4 +1,5 @@
 import { PDFDocument, degrees, rgb, StandardFonts, clip, endPath, popGraphicsState, pushGraphicsState, rectangle, type PDFImage, type PDFPage } from 'pdf-lib'
+import { drawGuidePage, pageRanges } from './guide'
 import { MM, computeLayout, type Layout, type Slot } from './layout'
 
 import { DISCLAIMER, coverRect, footerSpace, sideSpace, planPages, type CutLines, type ImageBytes, type PdfOptions } from './plan'
@@ -73,6 +74,14 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (do
   doc.setSubject(DISCLAIMER)
   const spot = disclaimerSpot(layout, o.bleed)
   let pageNo = 0
+  if (o.guidePage) {
+    // manual na 1ª folha; no duplex automático ganha uma página em branco para não desalinhar frente/verso
+    const order = o.backOrder ?? 'end'
+    const hasBacks = plans.some((p) => p.side === 'back')
+    const extra = hasBacks && order === 'interleaved' ? 2 : 1
+    drawGuidePage(doc.addPage([pt(layout.pageW), pt(layout.pageH)]), layout, o.flip, order, pageRanges(plans, extra), small, await doc.embedFont(StandardFonts.HelveticaBold))
+    if (extra === 2) doc.addPage([pt(layout.pageW), pt(layout.pageH)])
+  }
   for (const plan of plans) {
     const page = doc.addPage([pt(layout.pageW), pt(layout.pageH)])
     for (const { slot: s, imageIndex, genericBack } of plan.slots) {

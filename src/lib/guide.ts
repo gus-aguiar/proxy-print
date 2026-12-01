@@ -1,0 +1,137 @@
+import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from 'pdf-lib'
+import { MM, backSlotFor, computeLayout, type FlipEdge, type Layout, type LayoutOptions } from './layout'
+import type { BackOrder } from './plan'
+import { guideSteps, type PageRanges } from './guideText'
+export * from './guideText'
+
+const pt = (mm: number) => mm * MM
+
+function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
+  const lines: string[] = []
+  let cur = ''
+  for (const w of text.split(' ')) {
+    const t = cur ? `${cur} ${w}` : w
+    if (font.widthOfTextAtSize(t, size) > width && cur) {
+      lines.push(cur)
+      cur = w
+    } else cur = t
+  }
+  if (cur) lines.push(cur)
+  return lines
+}
+
+const INK = rgb(0.15, 0.12, 0.2)
+const MUTE = rgb(0.45, 0.42, 0.5)
+const ACCENT = rgb(0.43, 0.16, 0.85)
+
+/** Folha esquematizada (retrato) com "F" e a seta da virada, em pontos PDF; (x,y) = canto inferior esquerdo. */
+function drawSheet(page: PDFPage, x: number, y: number, w: number, h: number, label: string, font: PDFFont, faded = false) {
+  page.drawRectangle({ x, y, width: w, height: h, borderColor: faded ? MUTE : INK, borderWidth: 1.2, color: rgb(1, 1, 1), opacity: 1 })
+  page.drawText(label, { x: x + w / 2 - font.widthOfTextAtSize(label, 22) / 2, y: y + h / 2 - 8, size: 22, font, color: faded ? MUTE : INK })
+}
+
+/** Desenha a página do manual (A4/Letter, retrato). */
+export function drawGuidePage(page: PDFPage, layout: Layout, flip: FlipEdge, order: BackOrder, r: PageRanges, font: PDFFont, bold: PDFFont) {
+  const W = pt(layout.pageW)
+  const H = pt(layout.pageH)
+  const m = pt(18)
+  let y = H - m
+  page.drawText('Como imprimir frente e verso', { x: m, y: y - 20, size: 20, font: bold, color: INK })
+  y -= 40
+  page.drawText('Página opcional: leia, depois pule na hora de imprimir as cartas.', { x: m, y, size: 9, font, color: MUTE })
+  y -= 26
+
+  // ilustração: borda longa x borda curta, a escolhida em destaque
+  const boxW = (W - 2 * m - pt(8)) / 2
+  const boxH = pt(52)
+  for (const [i, edge] of (['long', 'short'] as const).entries()) {
+    const bx = m + i * (boxW + pt(8))
+    const on = edge === flip
+    page.drawRectangle({ x: bx, y: y - boxH, width: boxW, height: boxH, borderColor: on ? ACCENT : MUTE, borderWidth: on ? 2 : 0.6, color: on ? rgb(0.96, 0.94, 1) : rgb(1, 1, 1) })
+    const title = `${edge === 'long' ? 'Borda longa' : 'Borda curta'}${on ? '  (a sua escolha)' : ''}`
+    page.drawText(title, { x: bx + 8, y: y - 16, size: 10, font: bold, color: on ? ACCENT : INK })
+    const sw = pt(18)
+    const sh = pt(25)
+    const sy = y - boxH + pt(6)
+    const s1 = bx + pt(10)
+    const s2 = bx + boxW - pt(10) - sw
+    drawSheet(page, s1, sy, sw, sh, 'F', bold)
+    drawSheet(page, s2, sy, sw, sh, 'V', bold)
+    // eixo da virada
+    if (edge === 'long') page.drawLine({ start: { x: s1 + sw / 2, y: sy - 4 }, end: { x: s1 + sw / 2, y: sy + sh + 4 }, thickness: 1, color: ACCENT, dashArray: [3, 2] })
+    else page.drawLine({ start: { x: s1 - 4, y: sy + sh / 2 }, end: { x: s1 + sw + 4, y: sy + sh / 2 }, thickness: 1, color: ACCENT, dashArray: [3, 2] })
+    // seta
+    const ay = sy + sh / 2
+    page.drawLine({ start: { x: s1 + sw + 6, y: ay }, end: { x: s2 - 6, y: ay }, thickness: 1.5, color: ACCENT })
+    page.drawLine({ start: { x: s2 - 12, y: ay + 5 }, end: { x: s2 - 6, y: ay }, thickness: 1.5, color: ACCENT })
+    page.drawLine({ start: { x: s2 - 12, y: ay - 5 }, end: { x: s2 - 6, y: ay }, thickness: 1.5, color: ACCENT })
+    const cap = edge === 'long' ? 'vira de lado, como livro' : 'vira para cima, como bloco'
+    page.drawText(cap, { x: bx + 8, y: y - 28, size: 8, font, color: MUTE })
+  }
+  y -= boxH + 22
+
+  page.drawText('Passo a passo', { x: m, y, size: 12, font: bold, color: INK })
+  y -= 18
+  const steps = guideSteps(flip, order, r)
+  for (const [i, s] of steps.entries()) {
+    page.drawCircle({ x: m + 7, y: y + 3, size: 7, color: ACCENT })
+    page.drawText(String(i + 1), { x: m + 7 - bold.widthOfTextAtSize(String(i + 1), 8) / 2, y: y, size: 8, font: bold, color: rgb(1, 1, 1) })
+    for (const line of wrap(s, font, 10, W - 2 * m - 24)) {
+      page.drawText(line, { x: m + 22, y, size: 10, font, color: INK })
+      y -= 14
+    }
+    y -= 6
+  }
+  y -= 4
+  const tip = 'Dica: imprima as cartas em papel de 180 g ou mais. Papel fino deixa o verso aparecer.'
+  for (const line of wrap(tip, font, 9, W - 2 * m)) {
+    page.drawText(line, { x: m, y, size: 9, font, color: MUTE })
+    y -= 12
+  }
+}
+
+function cross(page: PDFPage, cx: number, cy: number, len: number, color = INK) {
+  page.drawLine({ start: { x: cx - len, y: cy }, end: { x: cx + len, y: cy }, thickness: 0.5, color })
+  page.drawLine({ start: { x: cx, y: cy - len }, end: { x: cx, y: cy + len }, thickness: 0.5, color })
+}
+
+/** Folha de teste: página 1 (frente) com cruzes numeradas, página 2 (verso) com a régua no lugar espelhado. */
+export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge }): Promise<Uint8Array> {
+  const layout = computeLayout(o)
+  const doc = await PDFDocument.create()
+  doc.setTitle('Folha de teste frente e verso')
+  doc.setCreator('proxy-print')
+  const font = await doc.embedFont(StandardFonts.Helvetica)
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold)
+  const H = pt(layout.pageH)
+  const W = pt(layout.pageW)
+  for (const side of ['front', 'back'] as const) {
+    const page = doc.addPage([W, H])
+    for (const s0 of layout.slots) {
+      const s = side === 'front' ? s0 : backSlotFor(s0, layout, o.flip)
+      const x = pt(s.x)
+      const y = H - pt(s.y + s.h)
+      page.drawRectangle({ x, y, width: pt(s.w), height: pt(s.h), borderColor: MUTE, borderWidth: 0.4 })
+      const cx = x + pt(s.w) / 2
+      const cy = y + pt(s.h) / 2
+      if (side === 'front') cross(page, cx, cy, pt(8))
+      else {
+        // régua: cruz de referência com marcas a cada 1 mm (±4 mm) para medir o desvio
+        cross(page, cx, cy, pt(5), ACCENT)
+        for (let k = -4; k <= 4; k++) {
+          if (!k) continue
+          const t = k % 2 ? pt(0.8) : pt(1.5)
+          page.drawLine({ start: { x: cx + pt(k), y: cy - t }, end: { x: cx + pt(k), y: cy + t }, thickness: 0.3, color: ACCENT })
+          page.drawLine({ start: { x: cx - t, y: cy + pt(k) }, end: { x: cx + t, y: cy + pt(k) }, thickness: 0.3, color: ACCENT })
+        }
+      }
+      const label = `${side === 'front' ? 'F' : 'V'}${s0.index + 1}`
+      page.drawText(label, { x: x + 6, y: y + pt(s.h) - 16, size: 11, font: bold, color: side === 'front' ? INK : ACCENT })
+    }
+    const head = side === 'front' ? 'TESTE - FRENTE (página 1). Esta borda é o TOPO.' : `TESTE - VERSO (página 2). Virada pela ${o.flip === 'long' ? 'borda longa' : 'borda curta'}.`
+    page.drawText(head, { x: W / 2 - font.widthOfTextAtSize(head, 7) / 2, y: H - pt(2.5) - 6, size: 7, font, color: MUTE })
+    const foot = side === 'front' ? 'Contra a luz, cada F deve ficar atrás do V de mesmo número, com as cruzes juntas.' : 'Cada marca da régua = 1 mm de desvio.'
+    page.drawText(foot, { x: W / 2 - font.widthOfTextAtSize(foot, 7) / 2, y: pt(2.5), size: 7, font, color: MUTE })
+  }
+  return doc.save()
+}

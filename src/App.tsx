@@ -7,6 +7,8 @@ import { fmtSeconds, friendlyError } from './lib/errors'
 import { parseDeckList } from './lib/parse'
 import { DISCLAIMER, planPages, type BackOrder, type CutLines, type PlannedPage, type PrintItem } from './lib/plan'
 import { LANGUAGES, ScryfallClient, listPrintings, resolveDeck, type Printing, type ResolvedCard } from './lib/scryfall'
+import { DuplexGuide } from './DuplexGuide'
+import { pageRanges } from './lib/guideText'
 import type { WorkerIn, WorkerOut } from './pdf.worker'
 
 const SAMPLE = `1 Sol Ring
@@ -144,6 +146,7 @@ export default function App() {
   const [backFile, setBackFile] = useState<File | null>(null)
   const [flip, setFlip] = useState<FlipEdge>('long')
   const [backOrder, setBackOrder] = useState<BackOrder>('end')
+  const [guidePage, setGuidePage] = useState(false)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<Progress | null>(null)
   const [status, setStatus] = useState('')
@@ -243,7 +246,7 @@ export default function App() {
       // cópias: os buffers vão para o worker (transfer) e o cache precisa dos originais
       const images = faces.map((f) => ({ ...imgs.get(f.large)!, bytes: imgs.get(f.large)!.bytes.slice() }))
       const pdf = await runWorker(
-        { images, options: { paper, margin, bleed, gap, cutLines, back, flip, backOrder, items } },
+        { images, options: { paper, margin, bleed, gap, cutLines, back, flip, backOrder, items, guidePage } },
         (d, t) => setProgress({ label: 'Montando o PDF', done: d, total: t }),
       )
       const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }))
@@ -260,6 +263,24 @@ export default function App() {
     } finally {
       setBusy(false)
       setProgress(null)
+    }
+  }
+
+  async function testSheet() {
+    setError('')
+    try {
+      if (typeof layout === 'string') throw new Error(layout)
+      const { buildTestSheet } = await import('./lib/guide')
+      const pdf = await buildTestSheet({ paper, margin, bleed, gap, flip })
+      const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }))
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `teste-frente-verso-${paper}-${flip === 'long' ? 'borda-longa' : 'borda-curta'}.pdf`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      setStatus('Folha de teste baixada: imprima as 2 páginas como vai imprimir as cartas e confira contra a luz.')
+    } catch (e) {
+      setError(friendlyError(e))
     }
   }
 
@@ -422,6 +443,14 @@ export default function App() {
             ))}
           </div>
         </section>
+      )}
+
+      {backMode !== 'none' && (
+        <DuplexGuide
+          flip={flip} setFlip={setFlip} order={backOrder}
+          ranges={pages.length ? pageRanges(pages, guidePage ? (backOrder === 'interleaved' && pages.some((p) => p.side === 'back') ? 2 : 1) : 0) : undefined}
+          includeInPdf={guidePage} setIncludeInPdf={setGuidePage} onTestSheet={testSheet} busy={busy}
+        />
       )}
 
       <div className="cta">
