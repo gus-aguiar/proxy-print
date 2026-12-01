@@ -261,3 +261,6 @@ label small { font-weight: 400; font-size: .78rem; }
 .wiz-step3-nav { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom)); background: var(--card); padding: 10px 0 12px; border-top: 1px solid var(--line); margin-bottom: -4px; }
 .answer-art .ghost { font-size: 8px; }
 .answer-art .pbig { font-size: 9px; }
+@media (min-width: 720px) { .answers.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.wiz-key p + p { margin-top: 6px; }
+.wiz-key .secondary { margin-top: 10px; }
