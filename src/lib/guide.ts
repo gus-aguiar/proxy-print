@@ -111,6 +111,13 @@ function upArrow(page: PDFPage, cx: number, y: number, rotated: boolean, font: P
   page.drawText(t, { x: p.x, y: p.y, size: 6, font, color: ACCENT, rotate: degrees(rotated ? 180 : 0) })
 }
 
+/** Texto centrado na carta, deslocado `dy` do centro; girado 180° junto com a arte. */
+function cardText(page: PDFPage, cx: number, cy: number, dy: number, t: string, size: number, rotated: boolean, font: PDFFont) {
+  const w = font.widthOfTextAtSize(t, size)
+  if (!rotated) page.drawText(t, { x: cx - w / 2, y: cy + dy, size, font, color: ACCENT })
+  else page.drawText(t, { x: cx + w / 2, y: cy - dy, size, font, color: ACCENT, rotate: degrees(180) })
+}
+
 /** Régua de calibração em mm (100 mm, marca a cada 1 mm, número a cada 10 mm). (x,y) = início, em pontos. */
 function ruler(page: PDFPage, x: number, y: number, len: number, font: PDFFont) {
   const P = (a: number, b: number) => ({ x: x + a, y: y + b })
@@ -132,7 +139,7 @@ function orientLabelSlot(layout: Layout, flip: FlipEdge) {
  * Página 2 (verso, impressa sem espelhar): cruzes no lugar escolhido e, em cada canto, o nome de uma
  * orientação — a que aparecer atrás da carta 1 é a certa para esta impressora.
  */
-export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge; scale?: number; rotateArt?: boolean }): Promise<Uint8Array> {
+export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge; scale?: number; rotateArt?: boolean; reverseFronts?: boolean; reverseBacks?: boolean; order?: BackOrder; sheets?: number }): Promise<Uint8Array> {
   const layout = computeLayout(o)
   const doc = await PDFDocument.create()
   doc.setTitle('Folha de teste frente e verso')
@@ -144,7 +151,16 @@ export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge; scale?
   const scale = o.scale ?? 100
   const orients: FlipEdge[] = ['long', 'short', 'none', 'rot180']
   const names: Record<FlipEdge, string> = { long: 'ESPELHAR BORDA LONGA', short: 'ESPELHAR BORDA CURTA', none: 'SEM ESPELHAR', rot180: 'GIRAR 180°' }
-  for (const side of ['front', 'back'] as const) {
+  // 2+ folhas (P1, P2…) na mesma ordem que o PDF do deck usaria, para conferir o casamento frente/verso
+  const n = Math.max(2, o.sheets ?? 2)
+  const nums = Array.from({ length: n }, (_, i) => i + 1)
+  const rev = <T,>(a: T[], on?: boolean) => (on ? [...a].reverse() : a)
+  const seq: { side: 'front' | 'back'; sheet: number }[] =
+    o.order === 'interleaved'
+      ? rev(nums.map((k) => [{ side: 'front' as const, sheet: k }, { side: 'back' as const, sheet: k }]), o.reverseFronts).flat()
+      : [...rev(nums.map((k) => ({ side: 'front' as const, sheet: k })), o.reverseFronts), ...rev(nums.map((k) => ({ side: 'back' as const, sheet: k })), o.reverseBacks)]
+  const artRot = backRotates(o.flip) !== !!o.rotateArt
+  for (const [pi, { side, sheet }] of seq.entries()) {
     const page = doc.addPage([W, H])
     beginScale(page, layout, scale)
     for (const s0 of layout.slots) {
@@ -157,6 +173,8 @@ export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge; scale?
       if (side === 'front') {
         cross(page, cx, cy, pt(8))
         page.drawText(String(s0.index + 1), { x: x + 6, y: y + pt(s.h) - 22, size: 20, font: bold, color: INK })
+        const pl = `P${sheet}`
+        page.drawText(pl, { x: x + pt(s.w) - 6 - bold.widthOfTextAtSize(pl, 26), y: y + 8, size: 26, font: bold, color: INK })
         // seta para cima
         page.drawLine({ start: { x: cx, y: cy + pt(14) }, end: { x: cx, y: cy + pt(30) }, thickness: 1.5, color: INK })
         page.drawLine({ start: { x: cx - pt(4), y: cy + pt(25) }, end: { x: cx, y: cy + pt(30) }, thickness: 1.5, color: INK })
@@ -165,7 +183,8 @@ export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge; scale?
         // régua de desvio: cruz com marcas a cada 1 mm (±4 mm)
         cross(page, cx, cy, pt(5), ACCENT)
         // seta "este lado para cima", girada junto com a arte: depois de virar, deve apontar para cima
-        upArrow(page, cx, cy + pt(14), backRotates(o.flip) !== !!o.rotateArt, font)
+        upArrow(page, cx, cy + pt(14), artRot, font)
+        cardText(page, cx, cy, -pt(16), `verso de P${sheet}`, 14, artRot, bold)
         for (let k = -4; k <= 4; k++) {
           if (!k) continue
           const t = k % 2 ? pt(0.8) : pt(1.5)
@@ -197,7 +216,10 @@ export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge; scale?
       const free = layout.pageH - Math.max(...layout.slots.map((q) => q.y + q.h))
       ruler(page, W / 2 - pt(50), pt(Math.max(1, free / 2 - 4)), 100, font)
     }
-    const head = side === 'front' ? `TESTE - FRENTE (página 1). Escala ${String(scale).replace('.', ',')}%. A régua deve medir 100 mm.` : 'TESTE - VERSO (página 2). Contra a luz: o nome atrás da carta 1 é a orientação certa.'
+    const head =
+      side === 'front'
+        ? `TESTE - página ${pi + 1} do PDF: FRENTE de P${sheet}. Escala ${String(scale).replace('.', ',')}%. A régua deve medir 100 mm.`
+        : `TESTE - página ${pi + 1} do PDF: VERSO de P${sheet}. Atrás de P${sheet} deve estar "verso de P${sheet}"; o nome atrás da carta 1 é a posição certa.`
     page.drawText(head, { x: W / 2 - font.widthOfTextAtSize(head, 7) / 2, y: H - pt(2.5) - 6, size: 7, font, color: MUTE })
     endScale(page, scale)
   }

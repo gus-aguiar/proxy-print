@@ -22,6 +22,31 @@ function FlipArt({ edge }: { edge: FlipEdge }) {
   )
 }
 
+/** Pilha: impressora que imprime da última para a primeira entrega P1 por baixo; recolocada, o verso de P2 cai atrás de P1. */
+export function StackArt() {
+  const sheet = (x: number, y: number, label: string, v = false) => (
+    <g key={label + x + y}>
+      <rect x={x} y={y} width="44" height="14" rx="1.5" className={v ? 'pv' : 'p'} />
+      <text x={x + 22} y={y + 10}>{label}</text>
+    </g>
+  )
+  return (
+    <svg viewBox="0 0 300 118" className="stack-art" role="img" aria-label="Diagrama da pilha: sem inverter, o verso de P2 cai atrás de P1; invertendo a ordem dos versos, cada verso cai atrás da sua frente.">
+      <text x="50" y="12" className="t">sai da impressora</text>
+      {sheet(28, 20, 'P1')}{sheet(28, 36, 'P2')}{sheet(28, 52, 'P3')}
+      <text x="50" y="82" className="t">P1 fica em cima</text>
+      <path d="M84 50 h24 m-5 -4 l5 4 l-5 4" className="arrow" />
+      <text x="160" y="12" className="t">sem inverter</text>
+      {sheet(138, 20, 'verso P1', true)}{sheet(138, 36, 'verso P2', true)}{sheet(138, 52, 'verso P3', true)}
+      <text x="160" y="82" className="bad">P1 ✕ verso P3</text>
+      <text x="252" y="12" className="t">invertendo versos</text>
+      {sheet(230, 20, 'verso P3', true)}{sheet(230, 36, 'verso P2', true)}{sheet(230, 52, 'verso P1', true)}
+      <text x="252" y="82" className="ok">P1 ✓ verso P1</text>
+      <text x="150" y="104" className="t">Teste: atrás de P1 tem que estar “verso de P1”.</text>
+    </svg>
+  )
+}
+
 /** Bandeja: folha em retrato entrando na impressora, seta de lápis na face de cima. */
 function TrayArt({ flip }: { flip: FlipEdge }) {
   return (
@@ -103,6 +128,7 @@ export function DuplexGuide(props: {
         <PortraitArt />
         {order === 'end' && <TrayArt flip={flip} />}
       </div>
+      {order === 'end' && <StackArt />}
       <ol className="steps">
         {guideSteps(flip, order, ranges, rotateArt).map((s, i) => <li key={i}>{s}</li>)}
       </ol>

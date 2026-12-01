@@ -6,6 +6,12 @@ export type CutLines = 'none' | 'marks' | 'lines'
 /** 'end': todas as frentes e depois todos os versos (padrão). 'interleaved': frente, verso, frente… (duplex automático). */
 export type BackOrder = 'end' | 'interleaved'
 
+/** Impressoras que imprimem da última página para a primeira: inverte a ordem das frentes e/ou dos versos. */
+export interface PageReverse {
+  fronts?: boolean
+  backs?: boolean
+}
+
 export interface PdfOptions extends LayoutOptions {
   cutLines: CutLines
   backOrder?: BackOrder
@@ -15,6 +21,9 @@ export interface PdfOptions extends LayoutOptions {
   bleedColor?: [number, number, number]
   /** Gira só a arte do verso 180° dentro de cada posição (independe da orientação). */
   rotateArt?: boolean
+  /** Inverter a ordem das páginas de frente / de verso. */
+  reverseFronts?: boolean
+  reverseBacks?: boolean
   /** Ajuste fino de escala em % (100 = tamanho real), aplicado à página toda a partir do centro. */
   scale?: number
   /** Inclui a página do manual de frente e verso no início do PDF. */
@@ -51,7 +60,7 @@ export interface PlannedPage {
  * Páginas de verso existem se houver verso genérico ou carta de duas faces; a face 2
  * vai na posição espelhada, exatamente atrás da face 1.
  */
-export function planPages(items: PrintItem[] | number, layout: Layout, back: BackChoice, flip: FlipEdge, order: BackOrder = 'end', rotateArt = false): PlannedPage[] {
+export function planPages(items: PrintItem[] | number, layout: Layout, back: BackChoice, flip: FlipEdge, order: BackOrder = 'end', rotateArt = false, reverse: PageReverse = {}): PlannedPage[] {
   const list: PrintItem[] = typeof items === 'number' ? Array.from({ length: items }, (_, i) => ({ front: i })) : items
   const fronts = paginate(list, layout.perPage).map((chunk, p) => ({
     sheet: p + 1,
@@ -63,7 +72,8 @@ export function planPages(items: PrintItem[] | number, layout: Layout, back: Bac
     },
   }))
   const withBacks = back.kind !== 'none' || list.some((i) => i.back !== undefined)
-  if (!withBacks) return fronts.map((f) => f.page)
+  const rev = <T,>(a: T[], on?: boolean) => (on ? [...a].reverse() : a)
+  if (!withBacks) return rev(fronts.map((f) => f.page), reverse.fronts)
   const backs: PlannedPage[] = fronts.map((f) => ({
     side: 'back',
     sheet: f.sheet,
@@ -73,7 +83,9 @@ export function planPages(items: PrintItem[] | number, layout: Layout, back: Bac
       .filter((s) => back.kind !== 'none' || !s.genericBack),
   }))
   const pages = fronts.map((f) => f.page)
-  return order === 'interleaved' ? pages.flatMap((f, i) => [f, backs[i]]) : [...pages, ...backs]
+  // duplex automático: a impressora casa frente/verso sozinha; a inversão vale para o bloco de folhas
+  if (order === 'interleaved') return rev(pages.map((f, i) => [f, backs[i]]), reverse.fronts).flat()
+  return [...rev(pages, reverse.fronts), ...rev(backs, reverse.backs)]
 }
 
 /** Retângulo (mm) para desenhar uma imagem de proporção iw:ih cobrindo a caixa (cover), centralizada. */
