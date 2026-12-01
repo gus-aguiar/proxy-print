@@ -4,8 +4,12 @@ import { MM, backSlotFor, computeLayout, paginate, type FlipEdge, type Layout, t
 
 export type CutLines = 'none' | 'marks' | 'lines'
 
+/** 'end': todas as frentes e depois todos os versos (padrão). 'interleaved': frente, verso, frente… (duplex automático). */
+export type BackOrder = 'end' | 'interleaved'
+
 export interface PdfOptions extends LayoutOptions {
   cutLines: CutLines
+  backOrder?: BackOrder
   back: BackChoice
   flip: FlipEdge
   /** Colour painted in the bleed area (behind the rounded corners). */
@@ -19,21 +23,21 @@ export interface PlannedPage {
   slots: { slot: Slot; imageIndex: number }[]
 }
 
-/** Pure plan: which image goes in which slot, front followed by its back. */
-export function planPages(imageCount: number, layout: Layout, back: BackChoice, flip: FlipEdge): PlannedPage[] {
+/** Pure plan: which image goes in which slot on each page. */
+export function planPages(imageCount: number, layout: Layout, back: BackChoice, flip: FlipEdge, order: BackOrder = 'end'): PlannedPage[] {
   const ids = Array.from({ length: imageCount }, (_, i) => i)
-  const out: PlannedPage[] = []
-  paginate(ids, layout.perPage).forEach((chunk, p) => {
-    const front = chunk.map((imageIndex, i) => ({ slot: layout.slots[i], imageIndex }))
-    out.push({ side: 'front', sheet: p + 1, slots: front })
-    if (back.kind !== 'none')
-      out.push({
-        side: 'back',
-        sheet: p + 1,
-        slots: front.map((f) => ({ slot: backSlotFor(f.slot, layout, flip), imageIndex: f.imageIndex })),
-      })
-  })
-  return out
+  const fronts: PlannedPage[] = paginate(ids, layout.perPage).map((chunk, p) => ({
+    side: 'front',
+    sheet: p + 1,
+    slots: chunk.map((imageIndex, i) => ({ slot: layout.slots[i], imageIndex })),
+  }))
+  if (back.kind === 'none') return fronts
+  const backs: PlannedPage[] = fronts.map((f) => ({
+    side: 'back',
+    sheet: f.sheet,
+    slots: f.slots.map((s) => ({ slot: backSlotFor(s.slot, layout, flip), imageIndex: s.imageIndex })),
+  }))
+  return order === 'interleaved' ? fronts.flatMap((f, i) => [f, backs[i]]) : [...fronts, ...backs]
 }
 
 const pt = (mm: number) => mm * MM
@@ -83,7 +87,7 @@ export const DISCLAIMER = 'Proxy não oficial — uso pessoal, não vender. Magi
 /**
  * Builds the PDF. `images` are already-downloaded card faces in print order.
  */
-export async function buildPdf(images: ImageBytes[], o: PdfOptions): Promise<Uint8Array> {
+export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (done: number, total: number) => void): Promise<Uint8Array> {
   const layout = computeLayout(o)
   const doc = await PDFDocument.create()
   doc.setTitle('Proxies — uso pessoal')
@@ -93,7 +97,9 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions): Promise<Uin
   const backImg = o.back.kind === 'image' ? await embed(doc, o.back) : null
   const art = o.back.kind === 'image' ? o.back.artMm : undefined
 
-  for (const plan of planPages(images.length, layout, o.back, o.flip)) {
+  const plans = planPages(images.length, layout, o.back, o.flip, o.backOrder)
+  let pageNo = 0
+  for (const plan of plans) {
     const page = doc.addPage([pt(layout.pageW), pt(layout.pageH)])
     for (const { slot: s, imageIndex } of plan.slots) {
       const bx = pt(s.x - o.bleed)
@@ -121,6 +127,7 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions): Promise<Uin
       const w = small.widthOfTextAtSize(DISCLAIMER, size)
       page.drawText(DISCLAIMER, { x: (pt(layout.pageW) - w) / 2, y: pt(Math.min(3, o.margin / 2)) , size, font: small, color: rgb(0.4, 0.4, 0.4) })
     }
+    onPage?.(++pageNo, plans.length)
   }
-  return doc.save()
+  return doc.save({ useObjectStreams: true })
 }
