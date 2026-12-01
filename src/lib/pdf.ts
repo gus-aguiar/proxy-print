@@ -1,4 +1,5 @@
-import { PDFDocument, degrees, rgb, StandardFonts, clip, endPath, popGraphicsState, pushGraphicsState, rectangle, type PDFImage, type PDFPage } from 'pdf-lib'
+import { PDFDocument, concatTransformationMatrix, degrees, rgb, StandardFonts, clip, endPath, popGraphicsState, pushGraphicsState, rectangle, type PDFImage, type PDFPage } from 'pdf-lib'
+import { beginScale, endScale } from './scale'
 import { drawGuidePage, pageRanges } from './guide'
 import { MM, computeLayout, type Layout, type Slot } from './layout'
 
@@ -85,7 +86,14 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (do
   }
   for (const plan of plans) {
     const page = doc.addPage([pt(layout.pageW), pt(layout.pageH)])
-    for (const { slot: s, imageIndex, genericBack } of plan.slots) {
+    beginScale(page, layout, o.scale)
+    for (const { slot: s, imageIndex, genericBack, rotate } of plan.slots) {
+      if (rotate) {
+        // gira a célula inteira 180° em torno do centro da carta
+        const cx = pt(s.x + s.w / 2)
+        const cy = pt(layout.pageH - s.y - s.h / 2)
+        page.pushOperators(pushGraphicsState(), concatTransformationMatrix(-1, 0, 0, -1, 2 * cx, 2 * cy))
+      }
       const bx = pt(s.x - o.bleed)
       const by = pt(layout.pageH - s.y - s.h - o.bleed)
       const bw = pt(s.w + 2 * o.bleed)
@@ -107,6 +115,7 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (do
         page.drawImage(backImg, { x: r.x, y: r.y, width: r.w, height: r.h })
         page.pushOperators(popGraphicsState())
       }
+      if (rotate) page.pushOperators(popGraphicsState())
     }
     drawCutLines(page, layout, plan.slots.map((p) => p.slot), o.cutLines)
     // aviso sempre impresso: no rodapé ou, se não couber, na lateral (girado), no centro do maior espaço livre
@@ -118,6 +127,7 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (do
       else
         page.drawText(DISCLAIMER, { x: pt(spot.at) + size / 3, y: (pt(layout.pageH) - w) / 2, size, font: small, color: rgb(0.4, 0.4, 0.4), rotate: degrees(90) })
     }
+    endScale(page, o.scale)
     onPage?.(++pageNo, plans.length)
   }
   return doc.save({ useObjectStreams: true })

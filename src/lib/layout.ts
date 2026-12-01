@@ -9,7 +9,22 @@ export type PaperId = keyof typeof PAPERS
 export const CARD_W = 63
 export const CARD_H = 88
 
-export type FlipEdge = 'long' | 'short'
+/**
+ * Onde cada verso vai na página de verso (a impressora/virada de cada um é diferente):
+ * - 'long': espelha pela borda longa (vira de lado, como livro) — padrão.
+ * - 'short': espelha pela borda curta (vira para cima, como bloco).
+ * - 'none': mesma posição da frente, sem espelhar.
+ * - 'rot180': página de verso inteira girada 180° (posição e arte).
+ */
+export type FlipEdge = 'long' | 'short' | 'none' | 'rot180'
+export const BACK_ORIENTS: { id: FlipEdge; label: string }[] = [
+  { id: 'long', label: 'Espelhar pela borda longa' },
+  { id: 'short', label: 'Espelhar pela borda curta' },
+  { id: 'none', label: 'Sem espelhar' },
+  { id: 'rot180', label: 'Girar 180°' },
+]
+/** Na opção 'rot180' a arte do verso também gira 180°. */
+export const backRotates = (flip: FlipEdge) => flip === 'rot180'
 
 export interface LayoutOptions {
   paper: PaperId
@@ -75,9 +90,12 @@ export function computeLayout(o: LayoutOptions): Layout {
  * - short-edge flip: mirror vertically.
  */
 export function backSlotFor(front: Slot, layout: Layout, flip: FlipEdge): Slot {
+  if (flip === 'none') return { ...front }
   if (flip === 'long') {
     return { ...front, col: layout.cols - 1 - front.col, x: layout.pageW - front.x - front.w }
   }
+  if (flip === 'rot180')
+    return { ...front, col: layout.cols - 1 - front.col, row: layout.rows - 1 - front.row, x: layout.pageW - front.x - front.w, y: layout.pageH - front.y - front.h }
   return { ...front, row: layout.rows - 1 - front.row, y: layout.pageH - front.y - front.h }
 }
 
@@ -91,6 +109,7 @@ export const LIMITS = {
   margin: { min: 3, max: 30, def: 5 },
   bleed: { min: 0, max: 3, def: 0 },
   gap: { min: 0, max: 10, def: 0 },
+  scale: { min: 95, max: 105, def: 100 },
 } as const
 
 /** Normaliza o valor de um campo em mm: vazio/inválido volta ao padrão; fora da faixa é limitado. */
@@ -98,5 +117,5 @@ export function clampMm(field: keyof typeof LIMITS, raw: string | number): numbe
   const l = LIMITS[field]
   const n = typeof raw === 'number' ? raw : parseFloat(String(raw).replace(',', '.'))
   if (!Number.isFinite(n)) return l.def
-  return Math.min(l.max, Math.max(l.min, Math.round(n * 2) / 2))
+  return Math.min(l.max, Math.max(l.min, Math.round(n * (field === 'scale' ? 10 : 2)) / (field === 'scale' ? 10 : 2)))
 }

@@ -18,9 +18,9 @@ const range = (r: [number, number]) => (r[0] === r[1] ? `página ${r[0]}` : `pá
 
 /** Passo a passo de frente e verso. Mesmo texto na tela e na página do PDF (só caracteres WinAnsi). */
 export function guideSteps(flip: FlipEdge, order: BackOrder, r?: PageRanges): string[] {
-  const borda = flip === 'long' ? 'borda longa' : 'borda curta'
-  const first = 'Configure: papel em Retrato, escala 100% / Tamanho real (desligue "Ajustar à página").'
-  const test = 'Antes do deck, imprima a folha de teste (2 páginas) do mesmo jeito que vai imprimir as cartas.'
+  const borda = flip === 'short' ? 'borda curta' : 'borda longa'
+  const first = 'Configure: papel em Retrato, escala 100% / Tamanho real (desligue "Ajustar à página"). Confira na régua da folha de teste: 100 mm devem medir 100 mm; se não, use o ajuste fino de escala.'
+  const test = 'Antes do deck, imprima a folha de teste (2 páginas) do mesmo jeito que vai imprimir as cartas. Contra a luz, o nome que aparece atrás da carta 1 é a orientação do verso a escolher.'
   const check = 'Olhe a folha contra a luz: as cruzes da frente e do verso devem coincidir. Até 1 mm de desvio é normal; a sangria disfarça.'
   if (order === 'interleaved')
     return [
@@ -31,11 +31,14 @@ export function guideSteps(flip: FlipEdge, order: BackOrder, r?: PageRanges): st
       r ? `Imprima tudo de uma vez (${range([r.fronts[0], r.backs?.[1] ?? r.fronts[1]])}).` : 'Imprima tudo de uma vez.',
     ]
   const turn =
-    flip === 'long'
+    flip === 'none' || flip === 'rot180'
+      ? `Vire a pilha do jeito que fez na folha de teste (orientação "${flip === 'none' ? 'Sem espelhar' : 'Girar 180°'}").`
+      : flip === 'long'
       ? 'Vire a pilha pela borda longa, como página de livro: a borda de cima continua entrando primeiro na impressora.'
       : 'Vire a pilha pela borda curta, como bloco de notas: agora a borda de baixo entra primeiro na impressora.'
   return [
     first,
+    test,
     'Descubra sua bandeja: risque uma seta a lápis na face de cima de uma folha em branco, apontando para dentro da impressora, e imprima a página 1 do teste. A seta ficou do lado impresso ou do outro? Agora você sabe qual face a impressora usa.',
     r ? `Imprima só as frentes (${range(r.fronts)}).` : 'Imprima só as páginas de frente.',
     `${turn} Recoloque com a face já impressa para o lado que a impressora NÃO imprime.`,

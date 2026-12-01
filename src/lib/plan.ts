@@ -1,5 +1,5 @@
 import type { BackChoice } from './backs'
-import { backSlotFor, paginate, type FlipEdge, type Layout, type LayoutOptions, type Slot } from './layout'
+import { backRotates, backSlotFor, paginate, type FlipEdge, type Layout, type LayoutOptions, type Slot } from './layout'
 
 export type CutLines = 'none' | 'marks' | 'lines'
 
@@ -13,6 +13,8 @@ export interface PdfOptions extends LayoutOptions {
   flip: FlipEdge
   /** Deprecated: a sangria agora é preenchida com a própria arte da carta. */
   bleedColor?: [number, number, number]
+  /** Ajuste fino de escala em % (100 = tamanho real), aplicado à página toda a partir do centro. */
+  scale?: number
   /** Inclui a página do manual de frente e verso no início do PDF. */
   guidePage?: boolean
   /** Cartas a imprimir. Sem isto, cada imagem é uma carta de face única. */
@@ -31,6 +33,8 @@ export interface PlannedSlot {
   imageIndex: number
   /** true = verso genérico (galeria/upload) */
   genericBack: boolean
+  /** arte girada 180° (verso com orientação 'rot180') */
+  rotate?: boolean
 }
 
 export interface PlannedPage {
@@ -62,7 +66,7 @@ export function planPages(items: PrintItem[] | number, layout: Layout, back: Bac
     side: 'back',
     sheet: f.sheet,
     slots: f.chunk
-      .map((it, i) => ({ slot: backSlotFor(layout.slots[i], layout, flip), imageIndex: it.back ?? it.front, genericBack: it.back === undefined }))
+      .map((it, i) => ({ slot: backSlotFor(layout.slots[i], layout, flip), imageIndex: it.back ?? it.front, genericBack: it.back === undefined, rotate: backRotates(flip) }))
       // sem verso genérico, só as cartas de duas faces ganham verso
       .filter((s) => back.kind !== 'none' || !s.genericBack),
   }))

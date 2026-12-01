@@ -1,8 +1,10 @@
-import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from 'pdf-lib'
+import { PDFDocument, degrees, rgb, StandardFonts, type PDFFont, type PDFPage } from 'pdf-lib'
 import { MM, backSlotFor, computeLayout, type FlipEdge, type Layout, type LayoutOptions } from './layout'
 import type { BackOrder } from './plan'
 import { guideSteps, type PageRanges } from './guideText'
 export * from './guideText'
+
+import { beginScale, endScale } from './scale'
 
 const pt = (mm: number) => mm * MM
 
@@ -95,8 +97,28 @@ function cross(page: PDFPage, cx: number, cy: number, len: number, color = INK) 
   page.drawLine({ start: { x: cx, y: cy - len }, end: { x: cx, y: cy + len }, thickness: 0.5, color })
 }
 
-/** Folha de teste: página 1 (frente) com cruzes numeradas, página 2 (verso) com a régua no lugar espelhado. */
-export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge }): Promise<Uint8Array> {
+/** Régua de calibração em mm (100 mm, marca a cada 1 mm, número a cada 10 mm). (x,y) = início, em pontos. */
+function ruler(page: PDFPage, x: number, y: number, len: number, font: PDFFont) {
+  const P = (a: number, b: number) => ({ x: x + a, y: y + b })
+  page.drawLine({ start: P(0, 0), end: P(pt(len), 0), thickness: 0.5, color: INK })
+  for (let k = 0; k <= len; k++) {
+    const t = k % 10 === 0 ? pt(4) : k % 5 === 0 ? pt(2.5) : pt(1.5)
+    page.drawLine({ start: P(pt(k), 0), end: P(pt(k), t), thickness: 0.3, color: INK })
+    if (k % 10 === 0) page.drawText(String(k), { ...P(pt(k) - 2, pt(5)), size: 6, font, color: INK })
+  }
+}
+
+/** Opção de verso e posição (na página de verso, sem transformação) onde o nome dela é impresso. */
+function orientLabelSlot(layout: Layout, flip: FlipEdge) {
+  return backSlotFor(layout.slots[0], layout, flip)
+}
+
+/**
+ * Folha de teste. Página 1 (frente): cartas numeradas com seta para cima, cruzes e régua de 100 mm.
+ * Página 2 (verso, impressa sem espelhar): cruzes no lugar escolhido e, em cada canto, o nome de uma
+ * orientação — a que aparecer atrás da carta 1 é a certa para esta impressora.
+ */
+export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge; scale?: number }): Promise<Uint8Array> {
   const layout = computeLayout(o)
   const doc = await PDFDocument.create()
   doc.setTitle('Folha de teste frente e verso')
@@ -105,18 +127,28 @@ export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge }): Pro
   const bold = await doc.embedFont(StandardFonts.HelveticaBold)
   const H = pt(layout.pageH)
   const W = pt(layout.pageW)
+  const scale = o.scale ?? 100
+  const orients: FlipEdge[] = ['long', 'short', 'none', 'rot180']
+  const names: Record<FlipEdge, string> = { long: 'ESPELHAR BORDA LONGA', short: 'ESPELHAR BORDA CURTA', none: 'SEM ESPELHAR', rot180: 'GIRAR 180°' }
   for (const side of ['front', 'back'] as const) {
     const page = doc.addPage([W, H])
+    beginScale(page, layout, scale)
     for (const s0 of layout.slots) {
       const s = side === 'front' ? s0 : backSlotFor(s0, layout, o.flip)
       const x = pt(s.x)
       const y = H - pt(s.y + s.h)
-      page.drawRectangle({ x, y, width: pt(s.w), height: pt(s.h), borderColor: MUTE, borderWidth: 0.4 })
       const cx = x + pt(s.w) / 2
       const cy = y + pt(s.h) / 2
-      if (side === 'front') cross(page, cx, cy, pt(8))
-      else {
-        // régua: cruz de referência com marcas a cada 1 mm (±4 mm) para medir o desvio
+      page.drawRectangle({ x, y, width: pt(s.w), height: pt(s.h), borderColor: MUTE, borderWidth: 0.4 })
+      if (side === 'front') {
+        cross(page, cx, cy, pt(8))
+        page.drawText(String(s0.index + 1), { x: x + 6, y: y + pt(s.h) - 22, size: 20, font: bold, color: INK })
+        // seta para cima
+        page.drawLine({ start: { x: cx, y: cy + pt(14) }, end: { x: cx, y: cy + pt(30) }, thickness: 1.5, color: INK })
+        page.drawLine({ start: { x: cx - pt(4), y: cy + pt(25) }, end: { x: cx, y: cy + pt(30) }, thickness: 1.5, color: INK })
+        page.drawLine({ start: { x: cx + pt(4), y: cy + pt(25) }, end: { x: cx, y: cy + pt(30) }, thickness: 1.5, color: INK })
+      } else {
+        // régua de desvio: cruz com marcas a cada 1 mm (±4 mm)
         cross(page, cx, cy, pt(5), ACCENT)
         for (let k = -4; k <= 4; k++) {
           if (!k) continue
@@ -125,13 +157,33 @@ export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge }): Pro
           page.drawLine({ start: { x: cx - t, y: cy + pt(k) }, end: { x: cx + t, y: cy + pt(k) }, thickness: 0.3, color: ACCENT })
         }
       }
-      const label = `${side === 'front' ? 'F' : 'V'}${s0.index + 1}`
-      page.drawText(label, { x: x + 6, y: y + pt(s.h) - 16, size: 11, font: bold, color: side === 'front' ? INK : ACCENT })
     }
-    const head = side === 'front' ? 'TESTE - FRENTE (página 1). Esta borda é o TOPO.' : `TESTE - VERSO (página 2). Virada pela ${o.flip === 'long' ? 'borda longa' : 'borda curta'}.`
+    if (side === 'back') {
+      // nome de cada orientação no canto onde ela poria o verso da carta 1
+      for (const f of orients) {
+        const s = orientLabelSlot(layout, f)
+        const x = pt(s.x)
+        const y = H - pt(s.y + s.h)
+        const rot = f === 'rot180'
+        const lines = [names[f], f === o.flip ? '(a escolhida agora)' : '']
+        lines.forEach((t, i) => {
+          if (!t) return
+          const size = i ? 7 : 9
+          const w = bold.widthOfTextAtSize(t, size)
+          const ty = y + pt(s.h) - pt(10) - i * 11
+          if (!rot) page.drawText(t, { x: x + pt(s.w) / 2 - w / 2, y: ty, size, font: bold, color: ACCENT })
+          else page.drawText(t, { x: x + pt(s.w) / 2 + w / 2, y: y + pt(10) + i * 11, size, font: bold, color: ACCENT, rotate: degrees(180) })
+        })
+      }
+    } else {
+      // régua de calibração: 100 mm na horizontal e na vertical, entre as cartas e a borda
+      // no espaço livre abaixo da grade
+      const free = layout.pageH - Math.max(...layout.slots.map((q) => q.y + q.h))
+      ruler(page, W / 2 - pt(50), pt(Math.max(1, free / 2 - 4)), 100, font)
+    }
+    const head = side === 'front' ? `TESTE - FRENTE (página 1). Escala ${String(scale).replace('.', ',')}%. A régua deve medir 100 mm.` : 'TESTE - VERSO (página 2). Contra a luz: o nome atrás da carta 1 é a orientação certa.'
     page.drawText(head, { x: W / 2 - font.widthOfTextAtSize(head, 7) / 2, y: H - pt(2.5) - 6, size: 7, font, color: MUTE })
-    const foot = side === 'front' ? 'Contra a luz, cada F deve ficar atrás do V de mesmo número, com as cruzes juntas.' : 'Cada marca da régua = 1 mm de desvio.'
-    page.drawText(foot, { x: W / 2 - font.widthOfTextAtSize(foot, 7) / 2, y: pt(2.5), size: 7, font, color: MUTE })
+    endScale(page, scale)
   }
   return doc.save()
 }
