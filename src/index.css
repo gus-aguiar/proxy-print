@@ -199,3 +199,14 @@ label small { font-weight: 400; font-size: .78rem; }
 .lb-close { position: absolute; top: 12px; right: 12px; z-index: 2; min-width: 44px; min-height: 44px; }
 .lightbox .nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; min-width: 44px; min-height: 64px; }
 .lb-prev { left: 8px; } .lb-next { right: 8px; }
+.saved { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 12px 0 0; padding: 8px 12px; border-radius: 10px; font-size: .85rem; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--ink); }
+.saved .link { min-height: 32px; }
+.s-back .switch + .switch { margin-top: 2px; }
+.stack-art { width: 100%; max-width: 320px; display: block; margin: 12px auto 0; }
+.stack-art .p { fill: var(--field); stroke: var(--ink); stroke-width: 1.2; }
+.stack-art .pv { fill: color-mix(in srgb, var(--accent) 18%, var(--field)); stroke: var(--accent); stroke-width: 1.2; }
+.stack-art text { font-family: inherit; font-size: 9px; fill: var(--ink); text-anchor: middle; }
+.stack-art .t { font-size: 8.5px; fill: var(--mute); }
+.stack-art .bad { fill: var(--err); font-weight: 700; }
+.stack-art .ok { fill: var(--accent); font-weight: 700; }
+.stack-art .arrow { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; }

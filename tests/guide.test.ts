@@ -31,8 +31,8 @@ describe('manual de frente e verso', () => {
   it('folha de teste tem frente e verso no tamanho do papel', async () => {
     for (const flip of ['long', 'short'] as const) {
       const doc = await PDFDocument.load(await buildTestSheet({ paper: 'letter', margin: 5, bleed: 1, gap: 0, flip }))
-      expect(doc.getPageCount()).toBe(2)
-      expect(Math.round(doc.getPage(1).getSize().width)).toBe(612)
+      expect(doc.getPageCount()).toBe(4)
+      expect(Math.round(doc.getPage(3).getSize().width)).toBe(612)
     }
   })
 })

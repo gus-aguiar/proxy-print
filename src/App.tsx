@@ -12,6 +12,7 @@ import { useHoverZoom } from './useHoverZoom'
 import type { ZoomItem } from './lib/zoom'
 import { DuplexGuide, OrientPicker } from './DuplexGuide'
 import { pageRanges } from './lib/guideText'
+import { DEFAULT_PREFS, clearPrefs, isDefault, loadPrefs, savePrefs, type PrintPrefs } from './lib/prefs'
 import type { WorkerIn, WorkerOut } from './pdf.worker'
 
 const SAMPLE = `1 Sol Ring
@@ -150,7 +151,8 @@ function PrintPicker({ card, lang, onPick, onClose }: { card: ResolvedCard; lang
 export default function App() {
   const [text, setText] = useState('')
   const [lang, setLang] = useState('pt')
-  const [paper, setPaper] = useState<PaperId>('a4')
+  const [initial] = useState(() => loadPrefs())
+  const [paper, setPaper] = useState<PaperId>(initial.prefs.paper)
   const [margin, setMargin] = useState<number>(LIMITS.margin.def)
   const [bleed, setBleed] = useState<number>(LIMITS.bleed.def)
   const [gap, setGap] = useState<number>(LIMITS.gap.def)
@@ -164,11 +166,26 @@ export default function App() {
   const [guideOpen, setGuideOpen] = useState(false)
   const [presetId, setPresetId] = useState(BACK_ART[0].id)
   const [backFile, setBackFile] = useState<File | null>(null)
-  const [flip, setFlip] = useState<FlipEdge>('long')
-  const [rotateArt, setRotateArt] = useState(false)
-  const [scale, setScale] = useState<number>(LIMITS.scale.def)
-  const [scaleField, setScaleField] = useState(String(LIMITS.scale.def))
-  const [backOrder, setBackOrder] = useState<BackOrder>('end')
+  const [flip, setFlip] = useState<FlipEdge>(initial.prefs.flip)
+  const [rotateArt, setRotateArt] = useState(initial.prefs.rotateArt)
+  const [scale, setScale] = useState<number>(initial.prefs.scale)
+  const [scaleField, setScaleField] = useState(String(initial.prefs.scale).replace('.', ','))
+  const [backOrder, setBackOrder] = useState<BackOrder>(initial.prefs.backOrder)
+  const [reverseFronts, setReverseFronts] = useState(initial.prefs.reverseFronts)
+  const [reverseBacks, setReverseBacks] = useState(initial.prefs.reverseBacks)
+  // opções desta impressora ficam salvas no navegador
+  const prefs: PrintPrefs = { paper, flip, rotateArt, backOrder, reverseFronts, reverseBacks, scale }
+  // salvo = diferente do padrão (o padrão não é gravado)
+  const prefsSaved = !isDefault(prefs)
+  useEffect(() => {
+    savePrefs({ paper, flip, rotateArt, backOrder, reverseFronts, reverseBacks, scale })
+  }, [paper, flip, rotateArt, backOrder, reverseFronts, reverseBacks, scale])
+  function resetPrefs() {
+    clearPrefs()
+    const d: PrintPrefs = DEFAULT_PREFS
+    setPaper(d.paper); setFlip(d.flip); setRotateArt(d.rotateArt); setBackOrder(d.backOrder)
+    setReverseFronts(d.reverseFronts); setReverseBacks(d.reverseBacks); setScale(d.scale); setScaleField(String(d.scale))
+  }
   const [guidePage, setGuidePage] = useState(false)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<Progress | null>(null)
@@ -211,8 +228,8 @@ export default function App() {
     return { faces, items }
   }, [cards, backChoiceKind])
   const pages = useMemo(
-    () => (typeof layout === 'string' || !items.length ? [] : planPages(items, layout, { kind: backChoiceKind } as BackChoice, flip, backOrder, rotateArt)),
-    [layout, items, backChoiceKind, flip, backOrder, rotateArt],
+    () => (typeof layout === 'string' || !items.length ? [] : planPages(items, layout, { kind: backChoiceKind } as BackChoice, flip, backOrder, rotateArt, { fronts: reverseFronts, backs: reverseBacks })),
+    [layout, items, backChoiceKind, flip, backOrder, rotateArt, reverseFronts, reverseBacks],
   )
   const fullGrid = useMemo(() => {
     try {
@@ -271,7 +288,7 @@ export default function App() {
       // cópias: os buffers vão para o worker (transfer) e o cache precisa dos originais
       const images = faces.map((f) => ({ ...imgs.get(f.large)!, bytes: imgs.get(f.large)!.bytes.slice() }))
       const pdf = await runWorker(
-        { images, options: { paper, margin, bleed, gap, cutLines, back, flip, backOrder, items, guidePage: withBack && guidePage, scale, rotateArt } },
+        { images, options: { paper, margin, bleed, gap, cutLines, back, flip, backOrder, items, guidePage: withBack && guidePage, scale, rotateArt, reverseFronts, reverseBacks } },
         (d, t) => setProgress({ label: 'Montando o PDF', done: d, total: t }),
       )
       const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }))
@@ -296,7 +313,7 @@ export default function App() {
     try {
       if (typeof layout === 'string') throw new Error(layout)
       const { buildTestSheet } = await import('./lib/guide')
-      const pdf = await buildTestSheet({ paper, margin, bleed, gap, flip, scale, rotateArt })
+      const pdf = await buildTestSheet({ paper, margin, bleed, gap, flip, scale, rotateArt, reverseFronts, reverseBacks, order: backOrder })
       const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }))
       const a = document.createElement('a')
       a.href = url
@@ -388,6 +405,12 @@ export default function App() {
             <small id="scale-hint">100 = tamanho real. Se a régua de 100 mm da folha de teste medir 98 mm, use 102,0.</small>
           </label>
         </div>
+        {prefsSaved && (
+          <p className="saved" role="status">
+            <span>✓ Configuração salva desta impressora</span>{' '}
+            <button className="link" onClick={resetPrefs}>Resetar</button>
+          </p>
+        )}
         <p className={typeof layout === 'string' ? 'hint err' : 'hint'}>
           {typeof layout === 'string' ? layout : `${layout.cols}×${layout.rows} = ${layout.perPage} cartas por folha, 63×88 mm. Margem ${LIMITS.margin.min}–${LIMITS.margin.max} mm, sangria até ${LIMITS.bleed.max} mm.`}
         </p>
@@ -469,6 +492,18 @@ export default function App() {
           <span>Girar arte do verso 180°</span>
         </label>
         <p className="hint">Gira só a imagem dentro de cada carta, sem mudar a posição. Use se as posições batem mas o verso sai de ponta-cabeça.</p>
+        <h3 className="sub-h">Ordem das páginas</h3>
+        <label className="switch">
+          <input type="checkbox" role="switch" checked={reverseFronts} onChange={(e) => setReverseFronts(e.target.checked)} />
+          <span>Inverter ordem das frentes</span>
+        </label>
+        {backOrder === 'end' && (
+          <label className="switch">
+            <input type="checkbox" role="switch" checked={reverseBacks} onChange={(e) => setReverseBacks(e.target.checked)} />
+            <span>Inverter ordem das páginas do verso</span>
+          </label>
+        )}
+        <p className="hint">Sua impressora imprime da última página para a primeira? Na folha de teste, atrás de P1 tem que estar “verso de P1”. Se vier o verso de outra folha, inverta a ordem dos versos.</p>
         <p className="hint">Versos fora do lugar? Imprima a folha de teste (no “Como imprimir”): o nome atrás da carta 1 é a posição certa, e a seta do verso mostra se precisa girar a arte.</p>
         <button className="link guide-link" onClick={() => setGuideOpen(true)} aria-haspopup="dialog">Como imprimir frente e verso?</button>
         <label className="check">

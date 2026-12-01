@@ -71,7 +71,7 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (do
   const backImg = o.back.kind === 'image' ? await embed(doc, o.back) : null
   const art = o.back.kind === 'image' ? o.back.artMm : undefined
 
-  const plans = planPages(o.items ?? images.length, layout, o.back, o.flip, o.backOrder, o.rotateArt)
+  const plans = planPages(o.items ?? images.length, layout, o.back, o.flip, o.backOrder, o.rotateArt, { fronts: o.reverseFronts, backs: o.reverseBacks })
   doc.setSubject(DISCLAIMER)
   const spot = disclaimerSpot(layout, o.bleed)
   let pageNo = 0

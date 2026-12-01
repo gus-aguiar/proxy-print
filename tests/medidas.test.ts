@@ -100,7 +100,7 @@ describe('medidas reais do PDF', () => {
         expect(f.rotated).toBe(false)
       })
       it(`folha de teste "${flip}"${rotateArt ? ' + girar arte' : ''}: seta do verso aponta para ${rotated ? 'baixo' : 'cima'} em todas as cartas`, async () => {
-        const d = await draw(await buildTestSheet({ paper: 'a4', margin: 5, bleed: 0, gap: 0, flip, rotateArt }), 1)
+        const d = await draw(await buildTestSheet({ paper: 'a4', margin: 5, bleed: 0, gap: 0, flip, rotateArt }), 2)
         const shafts = d.lines.filter((l) => Math.abs(l.x1 - l.x2) < 1e-6 && Math.abs(Math.abs(l.y2 - l.y1) - 18) < 0.01)
         expect(shafts.length).toBe(9)
         for (const l of shafts) expect(l.y2 > l.y1).toBe(!rotated)
@@ -117,8 +117,8 @@ describe('medidas reais do PDF', () => {
       for (let i = 1; i < ticks.length; i++) near(ticks[i] - ticks[i - 1], k)
     }
   })
-  it('folha de teste: o verso traz as 4 orientações e 2 páginas', async () => {
-    const doc = await PDFDocument.load(await buildTestSheet({ paper: 'letter', margin: 5, bleed: 1, gap: 0, flip: 'rot180' }))
-    expect(doc.getPageCount()).toBe(2)
+  it('folha de teste: 2 folhas (P1, P2) = 4 páginas; com sheets: 3 = 6', async () => {
+    expect((await PDFDocument.load(await buildTestSheet({ paper: 'letter', margin: 5, bleed: 1, gap: 0, flip: 'rot180' }))).getPageCount()).toBe(4)
+    expect((await PDFDocument.load(await buildTestSheet({ paper: 'a4', margin: 5, bleed: 0, gap: 0, flip: 'long', sheets: 3 }))).getPageCount()).toBe(6)
   })
 })
