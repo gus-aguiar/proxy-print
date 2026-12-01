@@ -1,10 +1,20 @@
-import { PDFDocument, rgb, StandardFonts, clip, endPath, popGraphicsState, pushGraphicsState, rectangle, type PDFImage, type PDFPage } from 'pdf-lib'
+import { PDFDocument, degrees, rgb, StandardFonts, clip, endPath, popGraphicsState, pushGraphicsState, rectangle, type PDFImage, type PDFPage } from 'pdf-lib'
 import { MM, computeLayout, type Layout, type Slot } from './layout'
 
-import { DISCLAIMER, coverRect, footerSpace, planPages, type CutLines, type ImageBytes, type PdfOptions } from './plan'
+import { DISCLAIMER, coverRect, footerSpace, sideSpace, planPages, type CutLines, type ImageBytes, type PdfOptions } from './plan'
 export * from './plan'
 
 const pt = (mm: number) => mm * MM
+
+/** Onde imprimir o aviso: no maior espaço livre (rodapé ou lateral), centralizado nele. */
+export function disclaimerSpot(layout: Layout, bleed: number): { where: 'bottom' | 'side'; at: number; size: number } {
+  const bottom = footerSpace(layout, bleed)
+  const side = sideSpace(layout, bleed)
+  const room = Math.max(bottom, side)
+  // fonte de 6 pt (~2,1 mm); com pouco espaço cai para 5 pt
+  const size = room >= 6 ? 6 : 5
+  return bottom >= 6 || bottom >= side ? { where: 'bottom', at: bottom / 2, size } : { where: 'side', at: side / 2, size }
+}
 
 function drawCutLines(page: PDFPage, layout: Layout, slots: Slot[], mode: CutLines) {
   if (mode === 'none' || slots.length === 0) return
@@ -61,7 +71,7 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (do
 
   const plans = planPages(o.items ?? images.length, layout, o.back, o.flip, o.backOrder)
   doc.setSubject(DISCLAIMER)
-  const footer = footerSpace(layout, o.bleed)
+  const spot = disclaimerSpot(layout, o.bleed)
   let pageNo = 0
   for (const plan of plans) {
     const page = doc.addPage([pt(layout.pageW), pt(layout.pageH)])
@@ -89,11 +99,14 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (do
       }
     }
     drawCutLines(page, layout, plan.slots.map((p) => p.slot), o.cutLines)
-    // aviso no rodapé só se couber longe da borda (impressoras cortam ~4 mm); sempre nos metadados
-    if (plan.side === 'front' && footer >= 8) {
-      const size = 6
+    // aviso sempre impresso: no rodapé ou, se não couber, na lateral (girado), no centro do maior espaço livre
+    if (plan.side === 'front') {
+      const size = spot.size
       const w = small.widthOfTextAtSize(DISCLAIMER, size)
-      page.drawText(DISCLAIMER, { x: (pt(layout.pageW) - w) / 2, y: pt(Math.max(4, footer / 2)) - size / 2, size, font: small, color: rgb(0.4, 0.4, 0.4) })
+      if (spot.where === 'bottom')
+        page.drawText(DISCLAIMER, { x: (pt(layout.pageW) - w) / 2, y: pt(spot.at) - size / 3, size, font: small, color: rgb(0.4, 0.4, 0.4) })
+      else
+        page.drawText(DISCLAIMER, { x: pt(spot.at) + size / 3, y: (pt(layout.pageH) - w) / 2, size, font: small, color: rgb(0.4, 0.4, 0.4), rotate: degrees(90) })
     }
     onPage?.(++pageNo, plans.length)
   }
