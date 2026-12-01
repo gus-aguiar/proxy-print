@@ -21,6 +21,7 @@ Unofficial proxy tool for personal use — **not for sale**. Not affiliated with
 npm ci && npm run dev     # dev server
 npm test                  # vitest: parser, layout + duplex alignment, Scryfall batching/rate limit/cache, PDF, backs, contrast
 npm run build
+npm run bench             # real-network timing of a 107-card deck (use sparingly)
 npm run backs             # regenerate the 300 dpi card backs (scripts/backs-art.mjs)
 ```
 

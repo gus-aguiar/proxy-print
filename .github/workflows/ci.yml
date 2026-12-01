@@ -28,3 +28,4 @@ jobs:
           docker run -d --name pp -p 8080:8080 proxy-print:ci
           for i in $(seq 1 20); do curl -fs localhost:8080/health && break; sleep 1; done
           curl -fs localhost:8080/ | grep -q 'Proxy Print'
+          curl -fsI localhost:8080/health | grep -qi 'access-control-allow-origin: \*'

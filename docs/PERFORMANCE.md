@@ -18,4 +18,4 @@ O que mudou:
 - PDF montado num Web Worker, com barra de progresso real (busca → imagens → páginas).
 - Galeria de impressões de cada carta sob demanda (`oracleid:` no idioma e depois em inglês).
 
-Reproduzir (rede real, use com moderação): `BENCH=1 npx vitest run bench/new.bench.test.ts --silent=false`.
+Reproduzir (rede real, use com moderação): `npm run bench`.
