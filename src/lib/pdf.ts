@@ -1,7 +1,7 @@
 import { PDFDocument, rgb, StandardFonts, clip, endPath, popGraphicsState, pushGraphicsState, rectangle, type PDFImage, type PDFPage } from 'pdf-lib'
 import { MM, computeLayout, type Layout, type Slot } from './layout'
 
-import { DISCLAIMER, planPages, type CutLines, type ImageBytes, type PdfOptions } from './plan'
+import { DISCLAIMER, coverRect, footerSpace, planPages, type CutLines, type ImageBytes, type PdfOptions } from './plan'
 export * from './plan'
 
 const pt = (mm: number) => mm * MM
@@ -59,35 +59,41 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (do
   const backImg = o.back.kind === 'image' ? await embed(doc, o.back) : null
   const art = o.back.kind === 'image' ? o.back.artMm : undefined
 
-  const plans = planPages(images.length, layout, o.back, o.flip, o.backOrder)
+  const plans = planPages(o.items ?? images.length, layout, o.back, o.flip, o.backOrder)
+  doc.setSubject(DISCLAIMER)
+  const footer = footerSpace(layout, o.bleed)
   let pageNo = 0
   for (const plan of plans) {
     const page = doc.addPage([pt(layout.pageW), pt(layout.pageH)])
-    for (const { slot: s, imageIndex } of plan.slots) {
+    for (const { slot: s, imageIndex, genericBack } of plan.slots) {
       const bx = pt(s.x - o.bleed)
       const by = pt(layout.pageH - s.y - s.h - o.bleed)
       const bw = pt(s.w + 2 * o.bleed)
       const bh = pt(s.h + 2 * o.bleed)
       const box = { x: pt(s.x), y: pt(layout.pageH - s.y - s.h), width: pt(s.w), height: pt(s.h) }
-      if (plan.side === 'front') {
-        if (o.bleed > 0) page.drawRectangle({ x: bx, y: by, width: bw, height: bh, color: rgb(...o.bleedColor) })
+      if (!genericBack) {
         let img = cache.get(imageIndex)
         if (!img) cache.set(imageIndex, (img = await embed(doc, images[imageIndex])))
+        // sangria = a própria arte ampliada por trás: a borda da carta continua até o corte
+        // (sem faixa preta em carta de borda branca/prata) e preenche os cantos arredondados.
+        if (o.bleed > 0) page.drawImage(img, { x: bx, y: by, width: bw, height: bh })
         page.drawImage(img, box)
-      } else if (backImg && art) {
-        // arte maior que carta+sangria: centraliza e recorta exatamente na sangria escolhida
-        page.pushOperators(pushGraphicsState(), rectangle(bx, by, bw, bh), clip(), endPath())
-        page.drawImage(backImg, { x: box.x + (box.width - pt(art.w)) / 2, y: box.y + (box.height - pt(art.h)) / 2, width: pt(art.w), height: pt(art.h) })
-        page.pushOperators(popGraphicsState())
       } else if (backImg) {
-        page.drawImage(backImg, { x: bx, y: by, width: bw, height: bh })
+        // arte pronta (69x94 mm) centralizada; upload em "cover" (sem distorcer). Recorte na sangria.
+        const r = art
+          ? { x: box.x + (box.width - pt(art.w)) / 2, y: box.y + (box.height - pt(art.h)) / 2, w: pt(art.w), h: pt(art.h) }
+          : coverRect({ x: bx, y: by, w: bw, h: bh }, backImg.width, backImg.height)
+        page.pushOperators(pushGraphicsState(), rectangle(bx, by, bw, bh), clip(), endPath())
+        page.drawImage(backImg, { x: r.x, y: r.y, width: r.w, height: r.h })
+        page.pushOperators(popGraphicsState())
       }
     }
     drawCutLines(page, layout, plan.slots.map((p) => p.slot), o.cutLines)
-    if (plan.side === 'front') {
+    // aviso no rodapé só se couber longe da borda (impressoras cortam ~4 mm); sempre nos metadados
+    if (plan.side === 'front' && footer >= 8) {
       const size = 6
       const w = small.widthOfTextAtSize(DISCLAIMER, size)
-      page.drawText(DISCLAIMER, { x: (pt(layout.pageW) - w) / 2, y: pt(Math.min(3, o.margin / 2)) , size, font: small, color: rgb(0.4, 0.4, 0.4) })
+      page.drawText(DISCLAIMER, { x: (pt(layout.pageW) - w) / 2, y: pt(Math.max(4, footer / 2)) - size / 2, size, font: small, color: rgb(0.4, 0.4, 0.4) })
     }
     onPage?.(++pageNo, plans.length)
   }

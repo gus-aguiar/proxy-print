@@ -86,3 +86,17 @@ export function paginate<T>(items: T[], perPage: number): T[][] {
   for (let i = 0; i < items.length; i += perPage) pages.push(items.slice(i, i + perPage))
   return pages
 }
+
+export const LIMITS = {
+  margin: { min: 3, max: 30, def: 5 },
+  bleed: { min: 0, max: 3, def: 0 },
+  gap: { min: 0, max: 10, def: 0 },
+} as const
+
+/** Normaliza o valor de um campo em mm: vazio/inválido volta ao padrão; fora da faixa é limitado. */
+export function clampMm(field: keyof typeof LIMITS, raw: string | number): number {
+  const l = LIMITS[field]
+  const n = typeof raw === 'number' ? raw : parseFloat(String(raw).replace(',', '.'))
+  if (!Number.isFinite(n)) return l.def
+  return Math.min(l.max, Math.max(l.min, Math.round(n * 2) / 2))
+}

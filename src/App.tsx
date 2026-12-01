@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { BACK_ART, BACK_ART_MM, backArtUrl, backThumbUrl, type BackChoice } from './lib/backs'
 import { idbKV } from './lib/cache'
 import { fetchImages } from './lib/images'
-import { PAPERS, computeLayout, type FlipEdge, type Layout, type PaperId } from './lib/layout'
+import { LIMITS, PAPERS, clampMm, computeLayout, type FlipEdge, type Layout, type PaperId } from './lib/layout'
+import { fmtSeconds, friendlyError } from './lib/errors'
 import { parseDeckList } from './lib/parse'
-import { DISCLAIMER, planPages, type BackOrder, type CutLines, type PlannedPage } from './lib/plan'
+import { DISCLAIMER, planPages, type BackOrder, type CutLines, type PlannedPage, type PrintItem } from './lib/plan'
 import { LANGUAGES, ScryfallClient, listPrintings, resolveDeck, type Printing, type ResolvedCard } from './lib/scryfall'
 import type { WorkerIn, WorkerOut } from './pdf.worker'
 
@@ -64,14 +65,26 @@ function ProgressBar({ p }: { p: Progress | null }) {
   )
 }
 
-function PageView({ page, layout, faces, backUrl, big }: { page: PlannedPage; layout: Layout; faces: string[]; backUrl: string | null; big?: boolean }) {
+function PageView({ page, layout, faces, backUrl, bleed, big }: { page: PlannedPage; layout: Layout; faces: string[]; backUrl: string | null; bleed: number; big?: boolean }) {
+  const pct = (v: number, of: number) => `${(v / of) * 100}%`
   return (
     <div className={`page ${big ? 'big' : ''}`} style={{ aspectRatio: `${layout.pageW} / ${layout.pageH}` }}>
-      {page.slots.map(({ slot, imageIndex }) => (
-        <div key={slot.index + '-' + imageIndex} className="slot" style={{ left: `${(slot.x / layout.pageW) * 100}%`, top: `${(slot.y / layout.pageH) * 100}%`, width: `${(slot.w / layout.pageW) * 100}%`, height: `${(slot.h / layout.pageH) * 100}%` }}>
-          {page.side === 'front' ? <img src={faces[imageIndex]} alt="" loading="lazy" /> : backUrl ? <img src={backUrl} alt="" loading="lazy" className="back" /> : null}
-        </div>
-      ))}
+      {page.slots.map(({ slot, imageIndex, genericBack }) => {
+        const src = genericBack ? backUrl : faces[imageIndex]
+        // mesma regra do PDF: caixa = carta + sangria; arte da carta ampliada por trás, carta no corte por cima
+        return (
+          <div key={slot.index + '-' + imageIndex} className="slot" style={{ left: pct(slot.x - bleed, layout.pageW), top: pct(slot.y - bleed, layout.pageH), width: pct(slot.w + 2 * bleed, layout.pageW), height: pct(slot.h + 2 * bleed, layout.pageH) }}>
+            {src && (genericBack ? (
+              <img src={src} alt="" loading="lazy" className="back" />
+            ) : (
+              <>
+                {bleed > 0 && <img src={src} alt="" loading="lazy" className="bleed" />}
+                <img src={src} alt="" loading="lazy" className="trim" style={{ left: pct(bleed, slot.w + 2 * bleed), top: pct(bleed, slot.h + 2 * bleed), width: pct(slot.w, slot.w + 2 * bleed), height: pct(slot.h, slot.h + 2 * bleed) }} />
+              </>
+            ))}
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -79,10 +92,11 @@ function PageView({ page, layout, faces, backUrl, big }: { page: PlannedPage; la
 function PrintPicker({ card, lang, onPick, onClose }: { card: ResolvedCard; lang: string; onPick: (p: Printing) => void; onClose: () => void }) {
   const [prints, setPrints] = useState<Printing[] | null>(null)
   const [err, setErr] = useState('')
+  const [shown, setShown] = useState(24)
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     ref.current?.showModal()
-    listPrintings(card.printing.oracleId, lang, sf).then(setPrints, (e: Error) => setErr(e.message))
+    listPrintings(card.printing.oracleId, lang, sf).then(setPrints, (e) => setErr(friendlyError(e)))
   }, [card, lang])
   return (
     <dialog ref={ref} className="picker" onClose={onClose} onClick={(e) => e.target === ref.current && ref.current?.close()}>
@@ -96,13 +110,15 @@ function PrintPicker({ card, lang, onPick, onClose }: { card: ResolvedCard; lang
         <>
           <p className="hint">{prints.length} impressões. Toque para trocar.</p>
           <div className="prints">
-            {prints.map((p) => (
+            {prints.slice(0, shown).map((p) => (
               <button key={p.id} className={p.id === card.printing.id ? 'on' : ''} onClick={() => { onPick(p); ref.current?.close() }}>
                 <img src={p.faces[0].normal} alt={`${p.printedName} — ${p.setName}`} loading="lazy" />
+                {p.faces.length > 1 && <img className="face2" src={p.faces[1].normal} alt="" loading="lazy" />}
                 <span>{p.set.toUpperCase()} #{p.collector} · {p.lang.toUpperCase()}</span>
               </button>
             ))}
           </div>
+          {prints.length > shown && <button className="secondary" onClick={() => setShown((n) => n + 48)}>Mostrar mais ({prints.length - shown})</button>}
         </>
       )}
     </dialog>
@@ -113,9 +129,12 @@ export default function App() {
   const [text, setText] = useState('')
   const [lang, setLang] = useState('pt')
   const [paper, setPaper] = useState<PaperId>('a4')
-  const [margin, setMargin] = useState(5)
-  const [bleed, setBleed] = useState(0)
-  const [gap, setGap] = useState(0)
+  const [margin, setMargin] = useState<number>(LIMITS.margin.def)
+  const [bleed, setBleed] = useState<number>(LIMITS.bleed.def)
+  const [gap, setGap] = useState<number>(LIMITS.gap.def)
+  const [fields, setFields] = useState({ margin: String(LIMITS.margin.def), bleed: String(LIMITS.bleed.def), gap: String(LIMITS.gap.def) })
+  /** artes escolhidas pelo usuário, por idioma + nome, sobrevivem a uma nova busca */
+  const picks = useRef(new Map<string, import('./lib/scryfall').Printing>())
   const [cutLines, setCutLines] = useState<CutLines>('marks')
   const [backMode, setBackMode] = useState<'none' | 'preset' | 'image'>('preset')
   const [presetId, setPresetId] = useState(BACK_ART[0].id)
@@ -148,12 +167,31 @@ export default function App() {
   }, [paper, margin, bleed, gap])
   const stale = resolvedFor !== `${lang}|${text}`
 
-  const faces = useMemo(() => cards.flatMap((c) => Array.from({ length: c.entry.qty }, () => c.printing.faces).flat()), [cards])
   const backChoiceKind: BackChoice['kind'] = backMode === 'none' ? 'none' : 'image'
+  // Imagens únicas por carta física + itens: carta de duas faces imprime a face 2 no verso
+  // quando há páginas de verso; sem verso, as faces saem lado a lado.
+  const { faces, items } = useMemo(() => {
+    const faces: { normal: string; large: string }[] = []
+    const items: PrintItem[] = []
+    for (const c of cards)
+      for (let k = 0; k < c.entry.qty; k++) {
+        const idx = c.printing.faces.map((f) => faces.push(f) - 1)
+        if (idx.length > 1 && backChoiceKind !== 'none') items.push({ front: idx[0], back: idx[1] })
+        else for (const i of idx) items.push({ front: i })
+      }
+    return { faces, items }
+  }, [cards, backChoiceKind])
   const pages = useMemo(
-    () => (typeof layout === 'string' || !faces.length ? [] : planPages(faces.length, layout, { kind: backChoiceKind } as BackChoice, flip, backOrder)),
-    [layout, faces.length, backChoiceKind, flip, backOrder],
+    () => (typeof layout === 'string' || !items.length ? [] : planPages(items, layout, { kind: backChoiceKind } as BackChoice, flip, backOrder)),
+    [layout, items, backChoiceKind, flip, backOrder],
   )
+  const fullGrid = useMemo(() => {
+    try {
+      return computeLayout({ paper, margin, bleed: 0, gap }).perPage
+    } catch {
+      return 0
+    }
+  }, [paper, margin, gap])
   const backUrl = backMode === 'preset' ? backArtUrl(presetId) : backMode === 'image' ? backPreview : null
   const previewFaces = useMemo(() => faces.map((f) => f.normal), [faces])
 
@@ -164,13 +202,18 @@ export default function App() {
     try {
       setProgress({ label: 'Buscando cartas na Scryfall', done: 0, total: 1 })
       const r = await resolveDeck(entries, lang, sf, (d, t) => setProgress({ label: 'Buscando cartas na Scryfall', done: d, total: t }))
-      setCards(r.cards)
+      const kept = r.cards.map((c) => {
+        const p = picks.current.get(`${lang}|${c.entry.name.toLowerCase()}`)
+        return p ? { ...c, printing: p, fallback: p.lang !== lang } : c
+      })
+      setCards(kept)
       setNotFound(r.notFound)
       setResolvedFor(`${lang}|${text}`)
       setPageIdx(0)
-      setStatus(`${r.cards.length} cartas encontradas em ${((performance.now() - t0) / 1000).toFixed(1)} s. Toque numa carta para trocar a arte.`)
+      const n = r.cards.reduce((s, c) => s + c.entry.qty, 0)
+      setStatus(`${n} ${n === 1 ? 'carta encontrada' : 'cartas encontradas'} em ${fmtSeconds(performance.now() - t0)} s. Toque numa carta para trocar a arte.`)
     } catch (e) {
-      setError((e as Error).message)
+      setError(friendlyError(e))
     } finally {
       setBusy(false)
       setProgress(null)
@@ -184,7 +227,7 @@ export default function App() {
     try {
       if (typeof layout === 'string') throw new Error(layout)
       if (backMode === 'image' && !backFile) throw new Error('Escolha a imagem do verso.')
-      if (!faces.length) throw new Error('Nenhuma carta encontrada.')
+      if (!items.length) throw new Error('Nenhuma carta encontrada.')
       setProgress({ label: 'Baixando imagens em alta', done: 0, total: faces.length })
       const imgs = await fetchImages(faces.map((f) => f.large), { concurrency: 8, cache: imgCache, onProgress: (d, t) => setProgress({ label: 'Baixando imagens em alta', done: d, total: t }) })
       const back: BackChoice =
@@ -197,7 +240,7 @@ export default function App() {
       // cópias: os buffers vão para o worker (transfer) e o cache precisa dos originais
       const images = faces.map((f) => ({ ...imgs.get(f.large)!, bytes: imgs.get(f.large)!.bytes.slice() }))
       const pdf = await runWorker(
-        { images, options: { paper, margin, bleed, gap, cutLines, back, flip, backOrder, bleedColor: [0.08, 0.08, 0.08] } },
+        { images, options: { paper, margin, bleed, gap, cutLines, back, flip, backOrder, items } },
         (d, t) => setProgress({ label: 'Montando o PDF', done: d, total: t }),
       )
       const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }))
@@ -207,9 +250,10 @@ export default function App() {
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 60_000)
       const sheets = pages.filter((p) => p.side === 'front').length
-      setStatus(`PDF pronto em ${((performance.now() - t0) / 1000).toFixed(1)} s: ${faces.length} cartas, ${sheets} folha(s)${back.kind !== 'none' ? (backOrder === 'end' ? ' + versos no final' : ' intercaladas com versos') : ''}.`)
+      const hasBacks = pages.some((p) => p.side === 'back')
+      setStatus(`PDF pronto em ${fmtSeconds(performance.now() - t0)} s: ${items.length} cartas, ${sheets} ${sheets === 1 ? 'folha' : 'folhas'}${hasBacks ? (backOrder === 'end' ? ' + versos no final' : ' intercaladas com versos') : ''}.`)
     } catch (e) {
-      setError((e as Error).message)
+      setError(friendlyError(e))
     } finally {
       setBusy(false)
       setProgress(null)
@@ -243,7 +287,6 @@ export default function App() {
           {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
         </select>
         <p className="hint">Sem impressão nesse idioma, a carta sai em inglês (avisamos quais).</p>
-        <button className="secondary" disabled={busy || totalCards === 0} onClick={search}>{stale || !cards.length ? 'Buscar cartas' : 'Buscar de novo'}</button>
       </section>
 
       <section className="s-page">
@@ -254,9 +297,23 @@ export default function App() {
               {Object.entries(PAPERS).map(([id, p]) => <option key={id} value={id}>{p.label}</option>)}
             </select>
           </label>
-          <label>Margem (mm)<input type="number" min={0} max={30} step={0.5} value={margin} onChange={(e) => setMargin(+e.target.value)} /></label>
-          <label>Sangria (mm)<input type="number" min={0} max={3} step={0.5} value={bleed} onChange={(e) => setBleed(Math.min(3, +e.target.value))} /></label>
-          <label>Espaço entre cartas (mm)<input type="number" min={0} max={10} step={0.5} value={gap} onChange={(e) => setGap(+e.target.value)} /></label>
+          {(['margin', 'bleed', 'gap'] as const).map((f) => (
+            <label key={f}>{{ margin: 'Margem (mm)', bleed: 'Sangria (mm)', gap: 'Espaço entre cartas (mm)' }[f]}
+              <input
+                type="number" inputMode="decimal" min={LIMITS[f].min} max={LIMITS[f].max} step={0.5} value={fields[f]}
+                onChange={(e) => {
+                  setFields((x) => ({ ...x, [f]: e.target.value }))
+                  const n = parseFloat(e.target.value.replace(',', '.'))
+                  if (Number.isFinite(n) && n >= LIMITS[f].min && n <= LIMITS[f].max) ({ margin: setMargin, bleed: setBleed, gap: setGap })[f](n)
+                }}
+                onBlur={(e) => {
+                  const v = clampMm(f, e.target.value)
+                  setFields((x) => ({ ...x, [f]: String(v) }))
+                  ;({ margin: setMargin, bleed: setBleed, gap: setGap })[f](v)
+                }}
+              />
+            </label>
+          ))}
           <label>Linhas de corte
             <select value={cutLines} onChange={(e) => setCutLines(e.target.value as CutLines)}>
               <option value="marks">Marcas nas bordas</option>
@@ -266,8 +323,14 @@ export default function App() {
           </label>
         </div>
         <p className={typeof layout === 'string' ? 'hint err' : 'hint'}>
-          {typeof layout === 'string' ? layout : `${layout.cols}×${layout.rows} = ${layout.perPage} cartas por folha, 63×88 mm.`}
+          {typeof layout === 'string' ? layout : `${layout.cols}×${layout.rows} = ${layout.perPage} cartas por folha, 63×88 mm. Margem ${LIMITS.margin.min}–${LIMITS.margin.max} mm, sangria até ${LIMITS.bleed.max} mm.`}
         </p>
+        {typeof layout !== 'string' && fullGrid > layout.perPage && (
+          <p className="warn" role="note">
+            Com {String(bleed).replace('.', ',')} mm de sangria cabem {layout.perPage} cartas por folha (sem sangria: {fullGrid}).{' '}
+            <button className="link" onClick={() => { setBleed(0); setFields((x) => ({ ...x, bleed: '0' })) }}>Usar sem sangria</button>
+          </p>
+        )}
       </section>
 
       {cards.length > 0 && (
@@ -280,6 +343,7 @@ export default function App() {
                 <img src={c.printing.faces[0]?.normal} alt="" loading="lazy" />
                 {c.entry.qty > 1 && <b className="qty">×{c.entry.qty}</b>}
                 {c.fallback && <b className="tag">EN</b>}
+                {c.printing.faces.length > 1 && <img className="face2" src={c.printing.faces[1].normal} alt="" loading="lazy" title="Face 2" />}
                 <span>{c.printing.set.toUpperCase()}</span>
               </button>
             ))}
@@ -342,14 +406,14 @@ export default function App() {
           <h2><span>6</span> Prévia <small>{pages.length} páginas</small></h2>
           <div className="preview-main">
             <button className="nav" disabled={pageIdx === 0} onClick={() => setPageIdx((i) => i - 1)} aria-label="Página anterior">‹</button>
-            <PageView page={page} layout={layout} faces={previewFaces} backUrl={backUrl} big />
+            <PageView page={page} layout={layout} faces={previewFaces} backUrl={backUrl} bleed={bleed} big />
             <button className="nav" disabled={pageIdx >= pages.length - 1} onClick={() => setPageIdx((i) => i + 1)} aria-label="Próxima página">›</button>
           </div>
           <p className="hint center">Página {pageIdx + 1} de {pages.length} · {page.side === 'front' ? 'frente' : 'verso'} da folha {page.sheet}</p>
           <div className="thumbs" ref={thumbsRef} role="tablist" aria-label="Páginas">
             {pages.map((p, i) => (
               <button key={i} role="tab" aria-selected={i === pageIdx} className={i === pageIdx ? 'on' : ''} onClick={() => setPageIdx(i)}>
-                <PageView page={p} layout={layout} faces={previewFaces} backUrl={backMode === 'preset' ? backThumbUrl(presetId) : backUrl} />
+                <PageView page={p} layout={layout} faces={previewFaces} backUrl={backMode === 'preset' ? backThumbUrl(presetId) : backUrl} bleed={bleed} />
                 <span>{p.side === 'front' ? 'F' : 'V'}{p.sheet}</span>
               </button>
             ))}
@@ -364,16 +428,19 @@ export default function App() {
         ) : (
           <button className="primary" disabled={busy} onClick={download}>{busy ? 'Gerando…' : 'Baixar PDF'}</button>
         )}
-        {!progress && <p className="status" aria-live="polite">{status}</p>}
-        {error && <p className="hint err" role="alert">{error}</p>}
       </div>
+      {!progress && status && <p className="status" aria-live="polite">{status}</p>}
+      {error && <p className="hint err center" role="alert">{error}</p>}
 
       {picking !== null && cards[picking] && (
         <PrintPicker
           card={cards[picking]}
           lang={lang}
           onClose={() => setPicking(null)}
-          onPick={(p) => setCards((cs) => cs.map((c, i) => (i === picking ? { ...c, printing: p, fallback: p.lang !== lang } : c)))}
+          onPick={(p) => {
+            picks.current.set(`${lang}|${cards[picking].entry.name.toLowerCase()}`, p)
+            setCards((cs) => cs.map((c, i) => (i === picking ? { ...c, printing: p, fallback: p.lang !== lang } : c)))
+          }}
         />
       )}
 
