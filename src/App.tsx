@@ -7,6 +7,9 @@ import { fmtSeconds, friendlyError } from './lib/errors'
 import { parseDeckList } from './lib/parse'
 import { DISCLAIMER, planPages, type BackOrder, type CutLines, type PlannedPage, type PrintItem } from './lib/plan'
 import { LANGUAGES, ScryfallClient, listPrintings, resolveDeck, type Printing, type ResolvedCard } from './lib/scryfall'
+import { Lightbox } from './Zoom'
+import { useHoverZoom } from './useHoverZoom'
+import type { ZoomItem } from './lib/zoom'
 import { DuplexGuide, OrientPicker } from './DuplexGuide'
 import { pageRanges } from './lib/guideText'
 import type { WorkerIn, WorkerOut } from './pdf.worker'
@@ -70,15 +73,29 @@ function ProgressBar({ p }: { p: Progress | null }) {
   )
 }
 
-function PageView({ page, layout, faces, backUrl, bleed, big }: { page: PlannedPage; layout: Layout; faces: string[]; backUrl: string | null; bleed: number; big?: boolean }) {
+type ZoomProps = { items: ZoomItem[]; open: (i: number) => void; enter: (it: ZoomItem, el: HTMLElement) => void; leave: () => void }
+
+function PageView({ page, layout, faces, backUrl, bleed, big, zoom }: { page: PlannedPage; layout: Layout; faces: string[]; backUrl: string | null; bleed: number; big?: boolean; zoom?: ZoomProps }) {
   const pct = (v: number, of: number) => `${(v / of) * 100}%`
   return (
     <div className={`page ${big ? 'big' : ''}`} style={{ aspectRatio: `${layout.pageW} / ${layout.pageH}` }}>
-      {page.slots.map(({ slot, imageIndex, genericBack, rotate }) => {
+      {page.slots.map(({ slot, imageIndex, genericBack, rotate }, k) => {
         const src = genericBack ? backUrl : faces[imageIndex]
         // mesma regra do PDF: caixa = carta + sangria; arte da carta ampliada por trás, carta no corte por cima
         return (
-          <div key={slot.index + '-' + imageIndex} className="slot" style={{ left: pct(slot.x - bleed, layout.pageW), top: pct(slot.y - bleed, layout.pageH), width: pct(slot.w + 2 * bleed, layout.pageW), height: pct(slot.h + 2 * bleed, layout.pageH), transform: rotate ? 'rotate(180deg)' : undefined }}>
+          <div
+            key={slot.index + '-' + imageIndex}
+            className={zoom ? 'slot zoomable' : 'slot'}
+            {...(zoom && zoom.items[k] && {
+              role: 'button',
+              tabIndex: 0,
+              'aria-label': `Ampliar ${zoom.items[k].label}`,
+              onClick: () => { zoom.leave(); zoom.open(k) },
+              onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoom.leave(); zoom.open(k) } },
+              onPointerEnter: (e: React.PointerEvent<HTMLDivElement>) => zoom.enter(zoom.items[k], e.currentTarget),
+              onPointerLeave: zoom.leave,
+            })}
+            style={{ left: pct(slot.x - bleed, layout.pageW), top: pct(slot.y - bleed, layout.pageH), width: pct(slot.w + 2 * bleed, layout.pageW), height: pct(slot.h + 2 * bleed, layout.pageH), transform: rotate ? 'rotate(180deg)' : undefined }}>
             {src && (genericBack ? (
               <img src={src} alt="" loading="lazy" className="back" />
             ) : (
@@ -183,11 +200,11 @@ export default function App() {
   // Imagens únicas por carta física + itens: carta de duas faces imprime a face 2 no verso
   // quando há páginas de verso; sem verso, as faces saem lado a lado.
   const { faces, items } = useMemo(() => {
-    const faces: { normal: string; large: string }[] = []
+    const faces: { normal: string; large: string; name: string }[] = []
     const items: PrintItem[] = []
     for (const c of cards)
       for (let k = 0; k < c.entry.qty; k++) {
-        const idx = c.printing.faces.map((f) => faces.push(f) - 1)
+        const idx = c.printing.faces.map((f, n) => faces.push({ ...f, name: c.printing.faces.length > 1 ? `${c.printing.printedName} (face ${n + 1})` : c.printing.printedName }) - 1)
         if (idx.length > 1 && backChoiceKind !== 'none') items.push({ front: idx[0], back: idx[1] })
         else for (const i of idx) items.push({ front: i })
       }
@@ -206,6 +223,8 @@ export default function App() {
   }, [paper, margin, gap])
   const backUrl = backMode === 'preset' ? backArtUrl(presetId) : backMode === 'image' ? backPreview : null
   const previewFaces = useMemo(() => faces.map((f) => f.normal), [faces])
+  const [lightbox, setLightbox] = useState<number | null>(null)
+  const hover = useHoverZoom()
 
   async function search() {
     setError('')
@@ -292,6 +311,11 @@ export default function App() {
 
   const fallbacks = cards.filter((c) => c.fallback)
   const page = pages[Math.min(pageIdx, pages.length - 1)]
+  // cartas da página atual em tamanho grande (imagem 'large' da Scryfall; verso em alta)
+  const zoomItems: ZoomItem[] = (page?.slots ?? []).map(({ imageIndex, genericBack, rotate }) =>
+    genericBack
+      ? { src: backUrl ?? '', thumb: backMode === 'preset' ? backThumbUrl(presetId) : backUrl ?? '', label: 'Verso', rotate }
+      : { src: faces[imageIndex]?.large ?? '', thumb: faces[imageIndex]?.normal ?? '', label: faces[imageIndex]?.name ?? 'Carta', rotate })
 
   return (
     <main>
@@ -459,7 +483,7 @@ export default function App() {
           <h2><span>6</span> Prévia <small>{pages.length} páginas</small></h2>
           <div className="preview-main">
             <button className="nav" disabled={pageIdx === 0} onClick={() => setPageIdx((i) => i - 1)} aria-label="Página anterior">‹</button>
-            <PageView page={page} layout={layout} faces={previewFaces} backUrl={backUrl} bleed={bleed} big />
+            <PageView page={page} layout={layout} faces={previewFaces} backUrl={backUrl} bleed={bleed} big zoom={{ items: zoomItems, open: setLightbox, enter: hover.enter, leave: hover.leave }} />
             <button className="nav" disabled={pageIdx >= pages.length - 1} onClick={() => setPageIdx((i) => i + 1)} aria-label="Próxima página">›</button>
           </div>
           <p className="hint center">Página {pageIdx + 1} de {pages.length} · {page.side === 'front' ? 'frente' : 'verso'} da folha {page.sheet}</p>
@@ -493,6 +517,11 @@ export default function App() {
       </div>
       {!progress && status && <p className="status" aria-live="polite">{status}</p>}
       {error && <p className="hint err center" role="alert">{error}</p>}
+
+      {hover.node}
+      {lightbox !== null && zoomItems[lightbox] && (
+        <Lightbox items={zoomItems} index={lightbox} onIndex={setLightbox} onClose={() => setLightbox(null)} />
+      )}
 
       {picking !== null && cards[picking] && (
         <PrintPicker
