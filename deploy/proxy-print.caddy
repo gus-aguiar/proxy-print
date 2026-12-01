@@ -1,0 +1,6 @@
+# /opt/edge/sites/proxy-print.caddy
+proxy-print.72-60-148-65.sslip.io {
+	reverse_proxy proxy-print-web:8080
+	import sec_headers
+	import access_log
+}

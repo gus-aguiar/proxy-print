@@ -1,0 +1,33 @@
+# /opt/proxy-print/compose.yaml (= este arquivo) — SPA estática (repo privado gus-aguiar/proxy-print).
+#
+# Imagem buildada fora da VPS (1 vCPU) e carregada com docker load:
+#   docker build -t proxy-print:<sha> -t proxy-print:latest .
+#   docker save proxy-print:<sha> proxy-print:latest | gzip -1 | ssh minha-vps 'gunzip | docker load'
+#   ssh minha-vps 'cd /opt/proxy-print && TAG=<sha> docker compose up -d --no-build --wait'
+# Rollback: TAG=<sha anterior> docker compose up -d --no-build --wait
+#
+# Sem porta publicada: a borda (/opt/edge) alcança proxy-print-web:8080.
+# Sem segredos nem dados: não há .env nem volume (nada a fazer backup).
+name: proxy-print
+
+services:
+  web:
+    image: proxy-print:${TAG:-latest}
+    container_name: proxy-print-web
+    restart: unless-stopped
+    networks:
+      edge:
+        aliases: [proxy-print-web]
+    mem_limit: 64m
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /config
+      - /data
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  edge:
+    external: true
+    name: edge
