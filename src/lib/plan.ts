@@ -13,6 +13,8 @@ export interface PdfOptions extends LayoutOptions {
   flip: FlipEdge
   /** Deprecated: a sangria agora é preenchida com a própria arte da carta. */
   bleedColor?: [number, number, number]
+  /** Gira só a arte do verso 180° dentro de cada posição (independe da orientação). */
+  rotateArt?: boolean
   /** Ajuste fino de escala em % (100 = tamanho real), aplicado à página toda a partir do centro. */
   scale?: number
   /** Inclui a página do manual de frente e verso no início do PDF. */
@@ -49,7 +51,7 @@ export interface PlannedPage {
  * Páginas de verso existem se houver verso genérico ou carta de duas faces; a face 2
  * vai na posição espelhada, exatamente atrás da face 1.
  */
-export function planPages(items: PrintItem[] | number, layout: Layout, back: BackChoice, flip: FlipEdge, order: BackOrder = 'end'): PlannedPage[] {
+export function planPages(items: PrintItem[] | number, layout: Layout, back: BackChoice, flip: FlipEdge, order: BackOrder = 'end', rotateArt = false): PlannedPage[] {
   const list: PrintItem[] = typeof items === 'number' ? Array.from({ length: items }, (_, i) => ({ front: i })) : items
   const fronts = paginate(list, layout.perPage).map((chunk, p) => ({
     sheet: p + 1,
@@ -66,7 +68,7 @@ export function planPages(items: PrintItem[] | number, layout: Layout, back: Bac
     side: 'back',
     sheet: f.sheet,
     slots: f.chunk
-      .map((it, i) => ({ slot: backSlotFor(layout.slots[i], layout, flip), imageIndex: it.back ?? it.front, genericBack: it.back === undefined, rotate: backRotates(flip) }))
+      .map((it, i) => ({ slot: backSlotFor(layout.slots[i], layout, flip), imageIndex: it.back ?? it.front, genericBack: it.back === undefined, rotate: backRotates(flip) !== rotateArt }))
       // sem verso genérico, só as cartas de duas faces ganham verso
       .filter((s) => back.kind !== 'none' || !s.genericBack),
   }))

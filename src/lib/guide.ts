@@ -1,5 +1,5 @@
 import { PDFDocument, degrees, rgb, StandardFonts, type PDFFont, type PDFPage } from 'pdf-lib'
-import { MM, backSlotFor, computeLayout, type FlipEdge, type Layout, type LayoutOptions } from './layout'
+import { MM, backRotates, backSlotFor, computeLayout, type FlipEdge, type Layout, type LayoutOptions } from './layout'
 import type { BackOrder } from './plan'
 import { guideSteps, type PageRanges } from './guideText'
 export * from './guideText'
@@ -33,7 +33,7 @@ function drawSheet(page: PDFPage, x: number, y: number, w: number, h: number, la
 }
 
 /** Desenha a página do manual (A4/Letter, retrato). */
-export function drawGuidePage(page: PDFPage, layout: Layout, flip: FlipEdge, order: BackOrder, r: PageRanges, font: PDFFont, bold: PDFFont) {
+export function drawGuidePage(page: PDFPage, layout: Layout, flip: FlipEdge, order: BackOrder, rotateArt: boolean, r: PageRanges, font: PDFFont, bold: PDFFont) {
   const W = pt(layout.pageW)
   const H = pt(layout.pageH)
   const m = pt(18)
@@ -74,7 +74,7 @@ export function drawGuidePage(page: PDFPage, layout: Layout, flip: FlipEdge, ord
 
   page.drawText('Passo a passo', { x: m, y, size: 12, font: bold, color: INK })
   y -= 18
-  const steps = guideSteps(flip, order, r)
+  const steps = guideSteps(flip, order, r, rotateArt)
   for (const [i, s] of steps.entries()) {
     page.drawCircle({ x: m + 7, y: y + 3, size: 7, color: ACCENT })
     page.drawText(String(i + 1), { x: m + 7 - bold.widthOfTextAtSize(String(i + 1), 8) / 2, y: y, size: 8, font: bold, color: rgb(1, 1, 1) })
@@ -95,6 +95,20 @@ export function drawGuidePage(page: PDFPage, layout: Layout, flip: FlipEdge, ord
 function cross(page: PDFPage, cx: number, cy: number, len: number, color = INK) {
   page.drawLine({ start: { x: cx - len, y: cy }, end: { x: cx + len, y: cy }, thickness: 0.5, color })
   page.drawLine({ start: { x: cx, y: cy - len }, end: { x: cx, y: cy + len }, thickness: 0.5, color })
+}
+
+/** Seta "ESTE LADO PARA CIMA" acima de (cx, y); girada 180° em torno do centro da carta quando a arte gira. */
+function upArrow(page: PDFPage, cx: number, y: number, rotated: boolean, font: PDFFont) {
+  const k = rotated ? -1 : 1
+  const cy = y - pt(14) // centro da carta
+  const at = (dx: number, dy: number) => ({ x: cx + k * dx, y: cy + k * (y - cy + dy) })
+  page.drawLine({ start: at(0, 0), end: at(0, pt(18)), thickness: 1.5, color: ACCENT })
+  page.drawLine({ start: at(-pt(4), pt(13)), end: at(0, pt(18)), thickness: 1.5, color: ACCENT })
+  page.drawLine({ start: at(pt(4), pt(13)), end: at(0, pt(18)), thickness: 1.5, color: ACCENT })
+  const t = 'ESTE LADO PARA CIMA'
+  const w = font.widthOfTextAtSize(t, 6)
+  const p = at(-w / 2, pt(20))
+  page.drawText(t, { x: p.x, y: p.y, size: 6, font, color: ACCENT, rotate: degrees(rotated ? 180 : 0) })
 }
 
 /** Régua de calibração em mm (100 mm, marca a cada 1 mm, número a cada 10 mm). (x,y) = início, em pontos. */
@@ -118,7 +132,7 @@ function orientLabelSlot(layout: Layout, flip: FlipEdge) {
  * Página 2 (verso, impressa sem espelhar): cruzes no lugar escolhido e, em cada canto, o nome de uma
  * orientação — a que aparecer atrás da carta 1 é a certa para esta impressora.
  */
-export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge; scale?: number }): Promise<Uint8Array> {
+export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge; scale?: number; rotateArt?: boolean }): Promise<Uint8Array> {
   const layout = computeLayout(o)
   const doc = await PDFDocument.create()
   doc.setTitle('Folha de teste frente e verso')
@@ -150,6 +164,8 @@ export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge; scale?
       } else {
         // régua de desvio: cruz com marcas a cada 1 mm (±4 mm)
         cross(page, cx, cy, pt(5), ACCENT)
+        // seta "este lado para cima", girada junto com a arte: depois de virar, deve apontar para cima
+        upArrow(page, cx, cy + pt(14), backRotates(o.flip) !== !!o.rotateArt, font)
         for (let k = -4; k <= 4; k++) {
           if (!k) continue
           const t = k % 2 ? pt(0.8) : pt(1.5)
@@ -170,9 +186,9 @@ export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge; scale?
           if (!t) return
           const size = i ? 7 : 9
           const w = bold.widthOfTextAtSize(t, size)
-          const ty = y + pt(s.h) - pt(10) - i * 11
+          const ty = y + pt(s.h) - pt(5) - i * 9
           if (!rot) page.drawText(t, { x: x + pt(s.w) / 2 - w / 2, y: ty, size, font: bold, color: ACCENT })
-          else page.drawText(t, { x: x + pt(s.w) / 2 + w / 2, y: y + pt(10) + i * 11, size, font: bold, color: ACCENT, rotate: degrees(180) })
+          else page.drawText(t, { x: x + pt(s.w) / 2 + w / 2, y: y + pt(5) + i * 9, size, font: bold, color: ACCENT, rotate: degrees(180) })
         })
       }
     } else {
