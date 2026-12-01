@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { BACK_ART, BACK_ART_MM, backArtUrl, backThumbUrl, type BackChoice } from './lib/backs'
 import { idbKV } from './lib/cache'
 import { fetchImages } from './lib/images'
-import { LIMITS, PAPERS, clampMm, computeLayout, type FlipEdge, type Layout, type PaperId } from './lib/layout'
+import { BACK_ORIENTS, LIMITS, PAPERS, clampMm, computeLayout, type FlipEdge, type Layout, type PaperId } from './lib/layout'
 import { fmtSeconds, friendlyError } from './lib/errors'
 import { parseDeckList } from './lib/parse'
 import { DISCLAIMER, planPages, type BackOrder, type CutLines, type PlannedPage, type PrintItem } from './lib/plan'
 import { LANGUAGES, ScryfallClient, listPrintings, resolveDeck, type Printing, type ResolvedCard } from './lib/scryfall'
-import { DuplexGuide } from './DuplexGuide'
+import { DuplexGuide, OrientPicker } from './DuplexGuide'
 import { pageRanges } from './lib/guideText'
 import type { WorkerIn, WorkerOut } from './pdf.worker'
 
@@ -74,11 +74,11 @@ function PageView({ page, layout, faces, backUrl, bleed, big }: { page: PlannedP
   const pct = (v: number, of: number) => `${(v / of) * 100}%`
   return (
     <div className={`page ${big ? 'big' : ''}`} style={{ aspectRatio: `${layout.pageW} / ${layout.pageH}` }}>
-      {page.slots.map(({ slot, imageIndex, genericBack }) => {
+      {page.slots.map(({ slot, imageIndex, genericBack, rotate }) => {
         const src = genericBack ? backUrl : faces[imageIndex]
         // mesma regra do PDF: caixa = carta + sangria; arte da carta ampliada por trás, carta no corte por cima
         return (
-          <div key={slot.index + '-' + imageIndex} className="slot" style={{ left: pct(slot.x - bleed, layout.pageW), top: pct(slot.y - bleed, layout.pageH), width: pct(slot.w + 2 * bleed, layout.pageW), height: pct(slot.h + 2 * bleed, layout.pageH) }}>
+          <div key={slot.index + '-' + imageIndex} className="slot" style={{ left: pct(slot.x - bleed, layout.pageW), top: pct(slot.y - bleed, layout.pageH), width: pct(slot.w + 2 * bleed, layout.pageW), height: pct(slot.h + 2 * bleed, layout.pageH), transform: rotate ? 'rotate(180deg)' : undefined }}>
             {src && (genericBack ? (
               <img src={src} alt="" loading="lazy" className="back" />
             ) : (
@@ -148,6 +148,8 @@ export default function App() {
   const [presetId, setPresetId] = useState(BACK_ART[0].id)
   const [backFile, setBackFile] = useState<File | null>(null)
   const [flip, setFlip] = useState<FlipEdge>('long')
+  const [scale, setScale] = useState<number>(LIMITS.scale.def)
+  const [scaleField, setScaleField] = useState(String(LIMITS.scale.def))
   const [backOrder, setBackOrder] = useState<BackOrder>('end')
   const [guidePage, setGuidePage] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -249,7 +251,7 @@ export default function App() {
       // cópias: os buffers vão para o worker (transfer) e o cache precisa dos originais
       const images = faces.map((f) => ({ ...imgs.get(f.large)!, bytes: imgs.get(f.large)!.bytes.slice() }))
       const pdf = await runWorker(
-        { images, options: { paper, margin, bleed, gap, cutLines, back, flip, backOrder, items, guidePage: withBack && guidePage } },
+        { images, options: { paper, margin, bleed, gap, cutLines, back, flip, backOrder, items, guidePage: withBack && guidePage, scale } },
         (d, t) => setProgress({ label: 'Montando o PDF', done: d, total: t }),
       )
       const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }))
@@ -274,11 +276,11 @@ export default function App() {
     try {
       if (typeof layout === 'string') throw new Error(layout)
       const { buildTestSheet } = await import('./lib/guide')
-      const pdf = await buildTestSheet({ paper, margin, bleed, gap, flip })
+      const pdf = await buildTestSheet({ paper, margin, bleed, gap, flip, scale })
       const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }))
       const a = document.createElement('a')
       a.href = url
-      a.download = `teste-frente-verso-${paper}-${flip === 'long' ? 'borda-longa' : 'borda-curta'}.pdf`
+      a.download = `teste-frente-verso-${paper}.pdf`
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 60_000)
       setStatus('Folha de teste baixada: imprima as 2 páginas como vai imprimir as cartas e confira contra a luz.')
@@ -348,6 +350,18 @@ export default function App() {
               <option value="none">Nenhuma</option>
             </select>
           </label>
+          <label>Ajuste fino de escala (%)
+            <input
+              type="text" inputMode="decimal" value={scaleField} aria-describedby="scale-hint"
+              onChange={(e) => {
+                setScaleField(e.target.value)
+                const n = parseFloat(e.target.value.replace(',', '.'))
+                if (Number.isFinite(n) && n >= LIMITS.scale.min && n <= LIMITS.scale.max) setScale(n)
+              }}
+              onBlur={(e) => { const v = clampMm('scale', e.target.value); setScale(v); setScaleField(String(v).replace('.', ',')) }}
+            />
+            <small id="scale-hint">100 = tamanho real. Se a régua de 100 mm da folha de teste medir 98 mm, use 102,0.</small>
+          </label>
         </div>
         <p className={typeof layout === 'string' ? 'hint err' : 'hint'}>
           {typeof layout === 'string' ? layout : `${layout.cols}×${layout.rows} = ${layout.perPage} cartas por folha, 63×88 mm. Margem ${LIMITS.margin.min}–${LIMITS.margin.max} mm, sangria até ${LIMITS.bleed.max} mm.`}
@@ -413,12 +427,6 @@ export default function App() {
                 <option value="interleaved">Intercalados (duplex automático)</option>
               </select>
             </label>
-            <label>Virar o papel pela
-              <select value={flip} onChange={(e) => setFlip(e.target.value as FlipEdge)}>
-                <option value="long">borda longa (padrão)</option>
-                <option value="short">borda curta</option>
-              </select>
-            </label>
           </div>
         )}
         {backMode !== 'none' && (
@@ -429,6 +437,9 @@ export default function App() {
             Imprima em 100% (sem “ajustar à página”).
           </p>
         )}
+        <h3 className="sub-h">Orientação do verso</h3>
+        <OrientPicker value={flip} onChange={setFlip} options={BACK_ORIENTS} />
+        <p className="hint">Versos saindo ao contrário? Imprima a folha de teste (no “Como imprimir”): o nome que aparecer atrás da carta 1 é a opção certa.</p>
         <button className="link guide-link" onClick={() => setGuideOpen(true)} aria-haspopup="dialog">Como imprimir frente e verso?</button>
         <label className="check">
           <input type="checkbox" checked={guidePage} onChange={(e) => setGuidePage(e.target.checked)} />
@@ -467,6 +478,7 @@ export default function App() {
 
       <div className="cta">
         <ProgressBar p={progress} />
+        <p className="print-warn">Imprima em <strong>Tamanho real / 100%</strong>, sem “Ajustar à página”.</p>
         {cards.length === 0 || stale ? (
           <button className="primary" disabled={busy || totalCards === 0} onClick={search}>{busy ? 'Buscando…' : 'Buscar cartas'}</button>
         ) : (

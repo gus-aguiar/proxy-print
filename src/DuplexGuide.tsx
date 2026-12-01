@@ -109,3 +109,34 @@ export function DuplexGuide(props: {
     </dialog>
   )
 }
+
+/** Prévia da página de verso: onde cai o verso da carta 1 (destacado) e para onde a arte aponta. */
+function OrientArt({ orient }: { orient: FlipEdge }) {
+  const col = orient === 'long' || orient === 'rot180' ? 2 : 0
+  const row = orient === 'short' || orient === 'rot180' ? 2 : 0
+  const cells = []
+  for (let r = 0; r < 3; r++)
+    for (let c = 0; c < 3; c++) cells.push(<rect key={`${r}${c}`} x={6 + c * 14} y={4 + r * 19} width={12} height={17} rx="1.5" className={r === row && c === col ? 'hit' : 'cell'} />)
+  const cx = 12 + col * 14
+  const cy = 12.5 + row * 19
+  return (
+    <svg viewBox="0 0 54 64" aria-hidden="true" className="orient-art">
+      <rect x="2" y="1" width="50" height="62" rx="2" className="sheet" />
+      {cells}
+      <text x={cx} y={cy + 4} className="n" transform={orient === 'rot180' ? `rotate(180 ${cx} ${cy})` : undefined}>1↑</text>
+    </svg>
+  )
+}
+
+export function OrientPicker({ value, onChange, options }: { value: FlipEdge; onChange: (f: FlipEdge) => void; options: { id: FlipEdge; label: string }[] }) {
+  return (
+    <div className="orients" role="radiogroup" aria-label="Orientação do verso">
+      {options.map((o) => (
+        <button key={o.id} role="radio" aria-checked={value === o.id} className={value === o.id ? 'on' : ''} onClick={() => onChange(o.id)}>
+          <OrientArt orient={o.id} />
+          <span>{o.label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
