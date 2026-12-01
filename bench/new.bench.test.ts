@@ -9,7 +9,7 @@ import { ScryfallClient, resolveDeck } from '../src/lib/scryfall'
 
 const UA = { 'User-Agent': 'proxy-print-bench/0.1' }
 const f = ((u: string, i?: RequestInit) => fetch(u, { ...i, headers: { ...(i?.headers as object), ...UA } })) as typeof fetch
-it.runIf(process.env.BENCH)('novo: deck de 100+ cartas em pt (frio e com cache)', async () => {
+it('novo: deck de 100+ cartas em pt (frio e com cache)', async () => {
   const entries = parseDeckList(readFileSync('bench/deck100.txt', 'utf8'))
   const apiCache = memoryKV(), imgCache = memoryKV()
   const back = { kind: 'image' as const, bytes: new Uint8Array(readFileSync('public/backs/sigilo-estelar.jpg')), mime: 'image/jpeg' as const, artMm: { w: 69, h: 94 } }
