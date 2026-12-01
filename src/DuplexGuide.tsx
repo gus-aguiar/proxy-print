@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { guideSteps, type PageRanges } from './lib/guideText'
 import type { FlipEdge } from './lib/layout'
 import type { BackOrder } from './lib/plan'
@@ -53,20 +54,41 @@ function PortraitArt() {
   )
 }
 
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
+
+/** Manual de frente e verso num modal: fecha no X, no Esc e tocando fora; foco preso; bottom-sheet no celular. */
 export function DuplexGuide(props: {
   flip: FlipEdge
   setFlip: (f: FlipEdge) => void
   order: BackOrder
   ranges?: PageRanges
-  includeInPdf: boolean
-  setIncludeInPdf: (v: boolean) => void
   onTestSheet: () => void
   busy: boolean
+  onClose: () => void
 }) {
-  const { flip, setFlip, order, ranges, includeInPdf, setIncludeInPdf, onTestSheet, busy } = props
+  const { flip, setFlip, order, ranges, onTestSheet, busy, onClose } = props
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    const opener = document.activeElement as HTMLElement | null
+    d?.showModal()
+    d?.querySelector<HTMLElement>('.icon')?.focus()
+    return () => opener?.focus?.()
+  }, [])
+  const trap = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab' || !ref.current) return
+    const els = [...ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)]
+    const first = els[0]
+    const last = els[els.length - 1]
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+  }
   return (
-    <section className="s-guide" aria-labelledby="guide-h">
-      <h2 id="guide-h"><span>?</span> Como virar a folha</h2>
+    <dialog ref={ref} className="picker guide-modal" aria-labelledby="guide-h" onClose={onClose} onKeyDown={trap} onClick={(e) => e.target === ref.current && ref.current?.close()}>
+      <div className="picker-head">
+        <h3 id="guide-h">Como imprimir frente e verso</h3>
+        <button className="icon" onClick={() => ref.current?.close()} aria-label="Fechar">✕</button>
+      </div>
       <div className="flips" role="radiogroup" aria-label="Virar o papel pela">
         {(['long', 'short'] as const).map((e) => (
           <button key={e} role="radio" aria-checked={flip === e} className={flip === e ? 'on' : ''} onClick={() => setFlip(e)}>
@@ -84,10 +106,6 @@ export function DuplexGuide(props: {
         {guideSteps(flip, order, ranges).map((s, i) => <li key={i}>{s}</li>)}
       </ol>
       <button className="secondary" disabled={busy} onClick={onTestSheet}>Baixar folha de teste (2 páginas)</button>
-      <label className="check">
-        <input type="checkbox" checked={includeInPdf} onChange={(e) => setIncludeInPdf(e.target.checked)} />
-        <span>Incluir este manual como 1ª página do PDF</span>
-      </label>
-    </section>
+    </dialog>
   )
 }

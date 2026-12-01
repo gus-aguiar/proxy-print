@@ -141,7 +141,10 @@ export default function App() {
   /** artes escolhidas pelo usuário, por idioma + nome, sobrevivem a uma nova busca */
   const picks = useRef(new Map<string, import('./lib/scryfall').Printing>())
   const [cutLines, setCutLines] = useState<CutLines>('marks')
-  const [backMode, setBackMode] = useState<'none' | 'preset' | 'image'>('preset')
+  const [withBack, setWithBack] = useState(false)
+  const [backPick, setBackMode] = useState<'preset' | 'image'>('preset')
+  const backMode: 'none' | 'preset' | 'image' = withBack ? backPick : 'none'
+  const [guideOpen, setGuideOpen] = useState(false)
   const [presetId, setPresetId] = useState(BACK_ART[0].id)
   const [backFile, setBackFile] = useState<File | null>(null)
   const [flip, setFlip] = useState<FlipEdge>('long')
@@ -246,7 +249,7 @@ export default function App() {
       // cópias: os buffers vão para o worker (transfer) e o cache precisa dos originais
       const images = faces.map((f) => ({ ...imgs.get(f.large)!, bytes: imgs.get(f.large)!.bytes.slice() }))
       const pdf = await runWorker(
-        { images, options: { paper, margin, bleed, gap, cutLines, back, flip, backOrder, items, guidePage } },
+        { images, options: { paper, margin, bleed, gap, cutLines, back, flip, backOrder, items, guidePage: withBack && guidePage } },
         (d, t) => setProgress({ label: 'Montando o PDF', done: d, total: t }),
       )
       const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }))
@@ -383,10 +386,13 @@ export default function App() {
 
       <section className="s-back">
         <h2><span>5</span> Verso</h2>
+        <label className="switch">
+          <input type="checkbox" role="switch" checked={withBack} onChange={(e) => setWithBack(e.target.checked)} />
+          <span>Incluir verso</span>
+        </label>
+        {!withBack && <p className="hint">Desligado: o PDF sai só com as frentes.</p>}
+        {withBack && (<>
         <div className="backs" role="radiogroup" aria-label="Verso">
-          <button role="radio" aria-checked={backMode === 'none'} className={backMode === 'none' ? 'on' : ''} onClick={() => setBackMode('none')}>
-            <i className="sw none" /><span>Sem verso</span>
-          </button>
           {BACK_ART.map((p) => (
             <button key={p.id} role="radio" aria-checked={backMode === 'preset' && presetId === p.id} className={backMode === 'preset' && presetId === p.id ? 'on' : ''} onClick={() => { setBackMode('preset'); setPresetId(p.id) }}>
               <img className="sw" src={backThumbUrl(p.id)} alt="" loading="lazy" width={120} height={163} />
@@ -423,6 +429,12 @@ export default function App() {
             Imprima em 100% (sem “ajustar à página”).
           </p>
         )}
+        <button className="link guide-link" onClick={() => setGuideOpen(true)} aria-haspopup="dialog">Como imprimir frente e verso?</button>
+        <label className="check">
+          <input type="checkbox" checked={guidePage} onChange={(e) => setGuidePage(e.target.checked)} />
+          <span>Incluir o manual como 1ª página do PDF</span>
+        </label>
+        </>)}
       </section>
 
       {pages.length > 0 && typeof layout !== 'string' && page && (
@@ -445,11 +457,11 @@ export default function App() {
         </section>
       )}
 
-      {backMode !== 'none' && (
+      {withBack && guideOpen && (
         <DuplexGuide
           flip={flip} setFlip={setFlip} order={backOrder}
           ranges={pages.length ? pageRanges(pages, guidePage ? (backOrder === 'interleaved' && pages.some((p) => p.side === 'back') ? 2 : 1) : 0) : undefined}
-          includeInPdf={guidePage} setIncludeInPdf={setGuidePage} onTestSheet={testSheet} busy={busy}
+          onTestSheet={testSheet} busy={busy} onClose={() => setGuideOpen(false)}
         />
       )}
 
