@@ -44,7 +44,7 @@ export function guideSteps(flip: FlipEdge, order: BackOrder, r?: PageRanges, rot
     first,
     test,
     art,
-    'Se a impressora imprime da última página para a primeira, a ordem da pilha inverte. Na folha de teste, atrás de P1 tem que estar "verso de P1"; se não estiver, ligue "Inverter ordem das páginas do verso" (ou das frentes).',
+    'Se a impressora imprime da última página para a primeira, a ordem da pilha inverte. Na folha de teste, atrás da folha 1 tem que estar "verso da folha 1"; se não estiver, ligue "Inverter ordem das páginas do verso" (ou das frentes).',
     'Descubra sua bandeja: risque uma seta a lápis na face de cima de uma folha em branco, apontando para dentro da impressora, e imprima a página 1 do teste. A seta ficou do lado impresso ou do outro? Agora você sabe qual face a impressora usa.',
     r ? `Imprima só as frentes (${range(r.fronts)}).` : 'Imprima só as páginas de frente.',
     `${turn} Recoloque com a face já impressa para o lado que a impressora NÃO imprime.`,

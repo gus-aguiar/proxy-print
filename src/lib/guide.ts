@@ -106,9 +106,9 @@ function upArrow(page: PDFPage, cx: number, y: number, rotated: boolean, font: P
   page.drawLine({ start: at(-pt(4), pt(13)), end: at(0, pt(18)), thickness: 1.5, color: ACCENT })
   page.drawLine({ start: at(pt(4), pt(13)), end: at(0, pt(18)), thickness: 1.5, color: ACCENT })
   const t = 'ESTE LADO PARA CIMA'
-  const w = font.widthOfTextAtSize(t, 6)
+  const w = font.widthOfTextAtSize(t, 9)
   const p = at(-w / 2, pt(20))
-  page.drawText(t, { x: p.x, y: p.y, size: 6, font, color: ACCENT, rotate: degrees(rotated ? 180 : 0) })
+  page.drawText(t, { x: p.x, y: p.y, size: 9, font, color: ACCENT, rotate: degrees(rotated ? 180 : 0) })
 }
 
 /** Texto centrado na carta, deslocado `dy` do centro; girado 180° junto com a arte. */
@@ -172,9 +172,10 @@ export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge; scale?
       page.drawRectangle({ x, y, width: pt(s.w), height: pt(s.h), borderColor: MUTE, borderWidth: 0.4 })
       if (side === 'front') {
         cross(page, cx, cy, pt(8))
-        page.drawText(String(s0.index + 1), { x: x + 6, y: y + pt(s.h) - 22, size: 20, font: bold, color: INK })
-        const pl = `P${sheet}`
-        page.drawText(pl, { x: x + pt(s.w) - 6 - bold.widthOfTextAtSize(pl, 26), y: y + 8, size: 26, font: bold, color: INK })
+        // "CARTA 1" grande (é o que o assistente pergunta); "FOLHA 1" menor embaixo
+        page.drawText(`CARTA ${s0.index + 1}`, { x: x + 6, y: y + pt(s.h) - 22, size: 18, font: bold, color: INK })
+        const pl = `FOLHA ${sheet}`
+        page.drawText(pl, { x: x + pt(s.w) - 6 - bold.widthOfTextAtSize(pl, 12), y: y + 8, size: 12, font: bold, color: INK })
         // seta para cima
         page.drawLine({ start: { x: cx, y: cy + pt(14) }, end: { x: cx, y: cy + pt(30) }, thickness: 1.5, color: INK })
         page.drawLine({ start: { x: cx - pt(4), y: cy + pt(25) }, end: { x: cx, y: cy + pt(30) }, thickness: 1.5, color: INK })
@@ -184,7 +185,7 @@ export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge; scale?
         cross(page, cx, cy, pt(5), ACCENT)
         // seta "este lado para cima", girada junto com a arte: depois de virar, deve apontar para cima
         upArrow(page, cx, cy + pt(14), artRot, font)
-        cardText(page, cx, cy, -pt(16), `verso de P${sheet}`, 14, artRot, bold)
+        cardText(page, cx, cy, -pt(16), `verso da folha ${sheet}`, 13, artRot, bold)
         for (let k = -4; k <= 4; k++) {
           if (!k) continue
           const t = k % 2 ? pt(0.8) : pt(1.5)
@@ -200,10 +201,10 @@ export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge; scale?
         const x = pt(s.x)
         const y = H - pt(s.y + s.h)
         const rot = f === 'rot180'
-        const lines = [names[f], f === o.flip ? '(a escolhida agora)' : '']
+        const lines = [names[f]]
         lines.forEach((t, i) => {
           if (!t) return
-          const size = i ? 7 : 9
+          const size = i ? 7 : 12
           const w = bold.widthOfTextAtSize(t, size)
           const ty = y + pt(s.h) - pt(5) - i * 9
           if (!rot) page.drawText(t, { x: x + pt(s.w) / 2 - w / 2, y: ty, size, font: bold, color: ACCENT })
@@ -218,9 +219,9 @@ export async function buildTestSheet(o: LayoutOptions & { flip: FlipEdge; scale?
     }
     const head =
       side === 'front'
-        ? `TESTE - página ${pi + 1} do PDF: FRENTE de P${sheet}. Escala ${String(scale).replace('.', ',')}%. A régua deve medir 100 mm.`
-        : `TESTE - página ${pi + 1} do PDF: VERSO de P${sheet}. Atrás de P${sheet} deve estar "verso de P${sheet}"; o nome atrás da carta 1 é a posição certa.`
-    page.drawText(head, { x: W / 2 - font.widthOfTextAtSize(head, 7) / 2, y: H - pt(2.5) - 6, size: 7, font, color: MUTE })
+        ? `Página ${pi + 1}: FRENTE da folha ${sheet}. A régua embaixo deve medir 10 cm.`
+        : `Página ${pi + 1}: VERSO da folha ${sheet}. Contra a luz: que nome está atrás da CARTA 1?`
+    page.drawText(head, { x: W / 2 - bold.widthOfTextAtSize(head, 10) / 2, y: H - pt(4) - 10, size: 10, font: bold, color: INK })
     endScale(page, scale)
   }
   return doc.save()

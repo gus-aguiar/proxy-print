@@ -12,6 +12,7 @@ import { useHoverZoom } from './useHoverZoom'
 import type { ZoomItem } from './lib/zoom'
 import { DuplexGuide, OrientPicker } from './DuplexGuide'
 import { pageRanges } from './lib/guideText'
+import { WIZARD_SHEET } from './lib/wizard'
 import { DEFAULT_PREFS, clearPrefs, isDefault, loadPrefs, savePrefs, type PrintPrefs } from './lib/prefs'
 import type { WorkerIn, WorkerOut } from './pdf.worker'
 
@@ -308,19 +309,21 @@ export default function App() {
     }
   }
 
-  async function testSheet() {
+  async function testSheet(neutral = false) {
     setError('')
     try {
       if (typeof layout === 'string') throw new Error(layout)
       const { buildTestSheet } = await import('./lib/guide')
-      const pdf = await buildTestSheet({ paper, margin, bleed, gap, flip, scale, rotateArt, reverseFronts, reverseBacks, order: backOrder })
+      // assistente: folha neutra (mede a impressora); senão, com a configuração atual (para conferir)
+      const cfg = neutral ? { ...WIZARD_SHEET, order: backOrder } : { flip, rotateArt, reverseFronts, reverseBacks, order: backOrder }
+      const pdf = await buildTestSheet({ paper, margin, bleed, gap, scale, ...cfg })
       const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }))
       const a = document.createElement('a')
       a.href = url
       a.download = `teste-frente-verso-${paper}.pdf`
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 60_000)
-      setStatus('Folha de teste baixada: imprima as 2 páginas como vai imprimir as cartas e confira contra a luz.')
+      setStatus('Folha de teste baixada.')
     } catch (e) {
       setError(friendlyError(e))
     }
@@ -503,9 +506,9 @@ export default function App() {
             <span>Inverter ordem das páginas do verso</span>
           </label>
         )}
-        <p className="hint">Sua impressora imprime da última página para a primeira? Na folha de teste, atrás de P1 tem que estar “verso de P1”. Se vier o verso de outra folha, inverta a ordem dos versos.</p>
+        <p className="hint">Sua impressora imprime da última página para a primeira? Na folha de teste, atrás da folha 1 tem que estar “verso da folha 1”. Se vier o verso de outra folha, inverta a ordem dos versos.</p>
         <p className="hint">Versos fora do lugar? Imprima a folha de teste (no “Como imprimir”): o nome atrás da carta 1 é a posição certa, e a seta do verso mostra se precisa girar a arte.</p>
-        <button className="link guide-link" onClick={() => setGuideOpen(true)} aria-haspopup="dialog">Como imprimir frente e verso?</button>
+        <button className="link guide-link" onClick={() => setGuideOpen(true)} aria-haspopup="dialog">Frente e verso saindo errado? Acerte em 3 passos</button>
         <label className="check">
           <input type="checkbox" checked={guidePage} onChange={(e) => setGuidePage(e.target.checked)} />
           <span>Incluir o manual como 1ª página do PDF</span>
@@ -538,6 +541,7 @@ export default function App() {
           flip={flip} setFlip={setFlip} order={backOrder} rotateArt={rotateArt}
           ranges={pages.length ? pageRanges(pages, guidePage ? (backOrder === 'interleaved' && pages.some((p) => p.side === 'back') ? 2 : 1) : 0) : undefined}
           onTestSheet={testSheet} busy={busy} onClose={() => setGuideOpen(false)}
+          onApply={(r) => { setFlip(r.flip); setRotateArt(r.rotateArt); setReverseBacks(r.reverseBacks) }}
         />
       )}
 

@@ -50,8 +50,8 @@ describe('ordem das páginas (impressora que imprime da última para a primeira)
       const refs = 'asArray' in c ? (c as never as { asArray(): unknown[] }).asArray() : [c]
       const text = refs.map((r) => { const raw = (doc.context.lookup(r as never) as never as { getContents(): Uint8Array }).getContents(); try { return inflateSync(raw).toString('latin1') } catch { return Buffer.from(raw).toString('latin1') } }).join('')
       const strs = [...text.matchAll(/<([0-9A-Fa-f]+)>\s*Tj/g)].map((m) => Buffer.from(m[1], 'hex').toString('latin1'))
-      const h = strs.find((t) => t.startsWith('TESTE'))!
-      return { head: h.match(/(FRENTE|VERSO) de P\d/)![0], labels: new Set(strs.filter((t) => t.startsWith('verso de P'))) }
+      const h = strs.find((t) => t.startsWith('Página'))!
+      return { head: h.match(/(FRENTE|VERSO) da folha \d/)![0], labels: new Set(strs.filter((t) => t.startsWith('verso da folha'))) }
     })
   }
   for (const order of ['end', 'interleaved'] as const)
@@ -59,7 +59,7 @@ describe('ordem das páginas (impressora que imprime da última para a primeira)
       it(`folha de teste (${order}, frentes ${rf ? 'inv' : 'normal'}, versos ${rb ? 'inv' : 'normal'}): P1..P3 na mesma ordem do PDF e "verso de Pn" casado`, async () => {
         const h = await heads(await buildTestSheet({ paper: 'a4', margin: 5, bleed: 0, gap: 0, flip: 'long', rotateArt: true, reverseFronts: rf, reverseBacks: rb, order, sheets: 3 }))
         const exp = planPages(3 * layout.perPage, layout, back, 'long', order, true, { fronts: rf, backs: order === 'end' ? rb : false })
-        expect(h.map((p) => p.head)).toEqual(exp.map((p) => `${p.side === 'front' ? 'FRENTE' : 'VERSO'} de P${p.sheet}`))
-        for (const [i, p] of h.entries()) if (p.head.startsWith('VERSO')) expect([...p.labels]).toEqual([`verso de P${exp[i].sheet}`])
+        expect(h.map((p) => p.head)).toEqual(exp.map((p) => `${p.side === 'front' ? 'FRENTE' : 'VERSO'} da folha ${p.sheet}`))
+        for (const [i, p] of h.entries()) if (p.head.startsWith('VERSO')) expect([...p.labels]).toEqual([`verso da folha ${exp[i].sheet}`])
       })
 })

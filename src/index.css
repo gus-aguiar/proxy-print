@@ -210,3 +210,54 @@ label small { font-weight: 400; font-size: .78rem; }
 .stack-art .bad { fill: var(--err); font-weight: 700; }
 .stack-art .ok { fill: var(--accent); font-weight: 700; }
 .stack-art .arrow { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; }
+
+/* ---- assistente de calibração ---- */
+.wiz-dots { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0 0 8px; }
+.wiz-dots li { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 700; border: 2px solid var(--line); color: var(--mute); }
+.wiz-dots li.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.wiz-dots li.done { border-color: var(--accent); color: var(--accent); }
+.wiz { display: flex; flex-direction: column; gap: 10px; }
+.wiz p { margin: 0; line-height: 1.45; }
+.wiz-title { font-size: 1.05rem; margin: 0; line-height: 1.3; }
+.wiz-title:focus { outline: none; }
+.wiz-tip { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center; padding: 10px; border-radius: 12px; background: #fff3c4; color: #4d3500; }
+.wiz-tip .flip-art { max-width: 96px; }
+.wiz-tip .flip-art text { fill: #4d3500; }
+.wiz-do { font-size: 1rem; }
+.wiz-list { margin: 0; padding-left: 1.2em; line-height: 1.5; }
+.wiz-list li { margin-bottom: 4px; }
+.wiz-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; }
+.wiz-nav .secondary, .wiz-nav .primary { width: auto; margin: 0; padding: 0 18px; min-height: 48px; }
+.wiz-nav .link { min-height: 44px; }
+.refeed-art { width: 100%; max-width: 360px; display: block; margin: 0 auto; }
+.refeed-art .sheet { fill: var(--field); stroke: var(--ink); stroke-width: 1.4; }
+.refeed-art .sheet.back { fill: color-mix(in srgb, var(--accent) 16%, var(--field)); }
+.refeed-art .printer { fill: var(--accent-soft); stroke: var(--ink); stroke-width: 1.4; }
+.refeed-art .slot-in { fill: var(--ink); }
+.refeed-art .arrow { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.refeed-art text { font-family: inherit; text-anchor: middle; fill: var(--ink); }
+.refeed-art .big { font-size: 13px; font-weight: 700; }
+.refeed-art .cap { font-size: 8.5px; fill: var(--mute); }
+.choice { border: 0; padding: 0; margin: 4px 0 0; min-width: 0; }
+.choice legend { font-weight: 700; font-size: .95rem; margin-bottom: 8px; padding: 0; }
+.answers { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.answers button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; min-height: 44px; font: inherit; font-size: .8rem; line-height: 1.2; text-align: center; color: var(--ink); background: none; border: 2px solid var(--line); border-radius: 12px; padding: 6px; cursor: pointer; }
+.answers button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.answers button.on::after { content: '✓'; color: var(--accent); font-weight: 700; }
+.answer-art { width: 64px; height: 80px; }
+.answer-art .card { fill: #fff; stroke: #888; stroke-width: 1; }
+.answer-art .ghost { font-size: 12px; font-weight: 700; fill: #000; opacity: .25; }
+.answer-art .name { font-size: 6.4px; font-weight: 700; fill: #6d28d9; text-anchor: middle; font-family: inherit; }
+.answer-art .pbig { font-size: 14px; font-weight: 700; fill: #000; opacity: .3; text-anchor: middle; font-family: inherit; }
+.answer-art .black { fill: none; stroke: #111; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.answer-art .purple { fill: none; stroke: #6d28d9; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 720px) { .answers.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.manual { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
+.manual summary { cursor: pointer; font-weight: 600; color: var(--accent); min-height: 44px; display: flex; align-items: center; }
+.wiz.done .primary { margin-top: 4px; }
+.wiz-key { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 12%, transparent); border-left: 4px solid var(--accent); }
+.wiz-key .refeed-art { margin-bottom: 6px; }
+.wiz-tech summary { cursor: pointer; color: var(--mute); font-size: .85rem; min-height: 40px; display: flex; align-items: center; }
+.wiz-step3-nav { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom)); background: var(--card); padding: 10px 0 12px; border-top: 1px solid var(--line); margin-bottom: -4px; }
+.answer-art .ghost { font-size: 8px; }
+.answer-art .pbig { font-size: 9px; }
