@@ -1,3 +1,5 @@
+import type { KV } from './cache'
+import { memoryKV } from './cache'
 import type { DeckEntry } from './parse'
 
 export const LANGUAGES = [
@@ -13,111 +15,119 @@ export const LANGUAGES = [
   { code: 'zhs', label: '简体中文' },
   { code: 'zht', label: '繁體中文' },
 ] as const
-export type Lang = (typeof LANGUAGES)[number]['code']
 
 export interface ResolvedFace {
   name: string
-  imageUrl: string
+  /** ~488x680, para a prévia */
+  normal: string
+  /** ~672x936, para o PDF */
+  large: string
+}
+export interface Printing {
+  id: string
+  oracleId: string
+  name: string
+  printedName: string
+  lang: string
+  set: string
+  setName: string
+  collector: string
+  released: string
+  faces: ResolvedFace[]
 }
 export interface ResolvedCard {
   entry: DeckEntry
-  lang: string
-  /** true when the requested language wasn't available and English was used */
+  /** requested language not available → English */
   fallback: boolean
-  printedName: string
-  set: string
-  faces: ResolvedFace[]
+  printing: Printing
 }
 export interface ResolveResult {
   cards: ResolvedCard[]
   notFound: string[]
+  requests: number
 }
 
 interface SfCard {
+  id: string
+  oracle_id?: string
   name: string
   printed_name?: string
   lang: string
   set: string
+  set_name: string
   collector_number: string
-  image_uris?: { large: string; png: string }
-  card_faces?: { name: string; printed_name?: string; image_uris?: { large: string } }[]
+  released_at: string
+  digital?: boolean
+  image_uris?: { normal: string; large: string }
+  card_faces?: { name: string; printed_name?: string; oracle_id?: string; image_uris?: { normal: string; large: string } }[]
+}
+interface SfList {
+  data: SfCard[]
+  has_more?: boolean
+  next_page?: string
+  not_found?: unknown[]
 }
 
 const API = 'https://api.scryfall.com'
-const CACHE_PREFIX = 'pp:sf:'
 const TTL_MS = 24 * 60 * 60 * 1000 // Scryfall pede cache de pelo menos 24 h
-const MIN_INTERVAL_MS = 110 // < 10 req/s, como pedem as diretrizes
+/** Scryfall: /cards/search, /cards/named e /cards/collection aceitam ~2 req/s; o resto ~10 req/s. */
+export const SLOW_INTERVAL_MS = 550
+export const FAST_INTERVAL_MS = 110
+const isSlow = (path: string) => /^\/cards\/(search|named|collection|random)/.test(path)
 
-type Fetch = typeof fetch
 export interface ScryfallDeps {
-  fetch: Fetch
+  fetch: typeof fetch
   sleep: (ms: number) => Promise<void>
   now: () => number
-  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null
+  cache: KV
 }
 
-const defaultDeps = (): ScryfallDeps => ({
-  fetch: (...a) => fetch(...a),
-  sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
-  now: () => Date.now(),
-  storage: typeof localStorage !== 'undefined' ? localStorage : null,
-})
-
 export class ScryfallClient {
-  private last = 0
+  requests = 0
+  private last = -Infinity
   private queue: Promise<unknown> = Promise.resolve()
   private deps: ScryfallDeps
   constructor(deps: Partial<ScryfallDeps> = {}) {
-    this.deps = { ...defaultDeps(), ...deps }
-  }
-
-  private cacheGet(key: string): unknown {
-    try {
-      const raw = this.deps.storage?.getItem(CACHE_PREFIX + key)
-      if (!raw) return undefined
-      const { t, v } = JSON.parse(raw)
-      if (this.deps.now() - t > TTL_MS) {
-        this.deps.storage?.removeItem(CACHE_PREFIX + key)
-        return undefined
-      }
-      return v
-    } catch {
-      return undefined
-    }
-  }
-  private cacheSet(key: string, v: unknown) {
-    try {
-      this.deps.storage?.setItem(CACHE_PREFIX + key, JSON.stringify({ t: this.deps.now(), v }))
-    } catch {
-      /* storage cheio ou bloqueado: segue sem cache */
+    this.deps = {
+      fetch: (...a) => fetch(...a),
+      sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      now: () => Date.now(),
+      cache: memoryKV(),
+      ...deps,
     }
   }
 
-  /** Serialised, throttled request. Returns null on 404. */
-  request<T>(path: string, init?: RequestInit): Promise<T | null> {
-    const key = path + (init?.body ? '|' + String(init.body) : '')
-    const hit = this.cacheGet(key)
-    if (hit !== undefined) return Promise.resolve(hit as T | null)
+  /** Serialised, throttled, cached request. Returns null on 404. */
+  async request<T>(path: string, body?: unknown): Promise<T | null> {
+    const key = path + (body ? '|' + JSON.stringify(body) : '')
+    const hit = await this.deps.cache.get<{ t: number; v: T | null }>(key)
+    if (hit && this.deps.now() - hit.t < TTL_MS) return hit.v
     const run = async (): Promise<T | null> => {
       for (let attempt = 0; ; attempt++) {
-        const wait = this.last + MIN_INTERVAL_MS - this.deps.now()
+        const gap = isSlow(path) ? SLOW_INTERVAL_MS : FAST_INTERVAL_MS
+        const wait = this.last + gap - this.deps.now()
         if (wait > 0) await this.deps.sleep(wait)
         this.last = this.deps.now()
+        this.requests++
         const res = await this.deps.fetch(API + path, {
-          ...init,
-          headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
+          method: body ? 'POST' : 'GET',
+          headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+          ...(body ? { body: JSON.stringify(body) } : {}),
         })
-        if (res.status === 429 && attempt < 3) {
-          await this.deps.sleep(1000 * (attempt + 1))
+        if (res.status === 429 && attempt < 2) {
+          // Respeita o Retry-After: insistir leva a bloqueio de rede.
+          const ra = Number(res.headers.get('retry-after'))
+          await this.deps.sleep((Number.isFinite(ra) && ra > 0 ? ra : 10) * 1000)
           continue
         }
+        if (res.status === 429) throw new Error('A Scryfall pediu para esperar um pouco (limite de uso). Tente de novo em 1 minuto.')
         if (res.status === 404) {
-          this.cacheSet(key, null)
+          await this.deps.cache.set(key, { t: this.deps.now(), v: null })
           return null
         }
         if (!res.ok) throw new Error(`Scryfall respondeu ${res.status}`)
         const json = (await res.json()) as T
-        this.cacheSet(key, json)
+        await this.deps.cache.set(key, { t: this.deps.now(), v: json })
         return json
       }
     }
@@ -125,88 +135,130 @@ export class ScryfallClient {
     this.queue = p.catch(() => undefined)
     return p
   }
+
+  /** Follows has_more/next_page. */
+  async all(path: string, maxPages = 6): Promise<SfCard[]> {
+    const out: SfCard[] = []
+    let p: string | undefined = path
+    for (let i = 0; p && i < maxPages; i++) {
+      const res: SfList | null = await this.request<SfList>(p)
+      if (!res) break
+      out.push(...res.data)
+      p = res.has_more && res.next_page ? res.next_page.replace(API, '') : undefined
+    }
+    return out
+  }
 }
 
-function faces(c: SfCard): ResolvedFace[] {
-  if (c.image_uris) return [{ name: c.printed_name ?? c.name, imageUrl: c.image_uris.large }]
-  return (c.card_faces ?? [])
-    .filter((f) => f.image_uris)
-    .map((f) => ({ name: f.printed_name ?? f.name, imageUrl: f.image_uris!.large }))
-}
-
-function toResolved(entry: DeckEntry, c: SfCard, lang: string): ResolvedCard {
+export function toPrinting(c: SfCard): Printing {
+  const faces: ResolvedFace[] = c.image_uris
+    ? [{ name: c.printed_name ?? c.name, normal: c.image_uris.normal, large: c.image_uris.large }]
+    : (c.card_faces ?? []).filter((f) => f.image_uris).map((f) => ({ name: f.printed_name ?? f.name, normal: f.image_uris!.normal, large: f.image_uris!.large }))
   return {
-    entry,
-    lang: c.lang,
-    fallback: c.lang !== lang,
+    id: c.id,
+    oracleId: c.oracle_id ?? c.card_faces?.[0]?.oracle_id ?? c.id,
+    name: c.name,
     printedName: c.printed_name ?? c.card_faces?.[0]?.printed_name ?? c.name,
+    lang: c.lang,
     set: c.set,
-    faces: faces(c),
+    setName: c.set_name,
+    collector: c.collector_number,
+    released: c.released_at,
+    faces,
   }
 }
 
-const q = (s: string) => encodeURIComponent(s)
+const front = (name: string) => name.split(' // ')[0].toLowerCase()
+const q = encodeURIComponent
 
-async function findLocalized(sf: ScryfallClient, englishName: string, lang: string, set?: string): Promise<SfCard | null> {
-  const base = `!"${englishName.replace(/"/g, '')}" lang:${lang} -is:digital`
-  const tries = set ? [`${base} set:${set}`, base] : [base]
-  for (const query of tries) {
-    const res = await sf.request<{ data: SfCard[] }>(
-      `/cards/search?q=${q(query)}&unique=prints&order=released&dir=desc&include_extras=true`,
-    )
-    const hit = res?.data.find((c) => faces(c).length > 0)
-    if (hit) return hit
+/** Agrupa nomes em consultas OR que cabem numa URL segura. */
+export function orQueries(names: string[], prefix: string, maxLen = 1000): string[] {
+  const out: string[] = []
+  let cur: string[] = []
+  const build = (list: string[]) => `${prefix} (${list.map((n) => `!"${n.replace(/"/g, '')}"`).join(' or ')})`
+  for (const n of names) {
+    if (cur.length && q(build([...cur, n])).length > maxLen) {
+      out.push(build(cur))
+      cur = []
+    }
+    cur.push(n)
   }
-  return null
+  if (cur.length) out.push(build(cur))
+  return out
 }
 
-/** Resolves every deck entry to a printable card in `lang`, falling back to English. */
+/** Resolves every deck entry to a printing in `lang` (English fallback) with batched requests. */
 export async function resolveDeck(
   entries: DeckEntry[],
   lang: string,
   sf = new ScryfallClient(),
   onProgress?: (done: number, total: number) => void,
 ): Promise<ResolveResult> {
-  const cards: ResolvedCard[] = []
-  const notFound: string[] = []
+  const start = sf.requests
   const english = new Map<DeckEntry, SfCard>()
-
-  // 1) English identity, in batches of 75 (/cards/collection).
-  const byName = entries.filter((e) => !(e.set && e.collector))
-  for (let i = 0; i < byName.length; i += 75) {
-    const chunk = byName.slice(i, i + 75)
-    const identifiers = chunk.map((e) => (e.set ? { name: e.name.split(' // ')[0], set: e.set } : { name: e.name.split(' // ')[0] }))
-    const res = await sf.request<{ data: SfCard[]; not_found: unknown[] }>('/cards/collection', {
-      method: 'POST',
-      body: JSON.stringify({ identifiers }),
-    })
+  // 1) Identidade em inglês: /cards/collection, 75 por requisição (inclui set+número).
+  const batches = Math.ceil(entries.length / 75)
+  for (let i = 0; i < entries.length; i += 75) {
+    const chunk = entries.slice(i, i + 75)
+    const identifiers = chunk.map((e) =>
+      e.set && e.collector ? { set: e.set, collector_number: e.collector } : e.set ? { name: e.name.split(' // ')[0], set: e.set } : { name: e.name.split(' // ')[0] },
+    )
+    const res = await sf.request<SfList>('/cards/collection', { identifiers })
     const data = res?.data ?? []
     for (const e of chunk) {
-      const front = e.name.split(' // ')[0].toLowerCase()
-      const hit = data.find((c) => c.name.toLowerCase() === front || c.name.toLowerCase().split(' // ')[0] === front)
+      const hit = data.find((c) =>
+        e.set && e.collector ? c.set === e.set && c.collector_number === e.collector : front(c.name) === front(e.name) || c.name.toLowerCase() === e.name.toLowerCase(),
+      )
       if (hit) english.set(e, hit)
     }
-  }
-  for (const e of entries.filter((e) => e.set && e.collector)) {
-    const c = await sf.request<SfCard>(`/cards/${q(e.set!)}/${q(e.collector!)}`)
-    if (c) english.set(e, c)
+    onProgress?.(Math.min(i + 75, entries.length), entries.length * (lang === 'en' ? 1 : 2))
+    void batches
   }
 
-  // 2) Localised printing when needed.
-  let done = 0
+  // 2) Impressões localizadas: uma busca OR para várias cartas por vez.
+  const localized = new Map<string, SfCard[]>() // english name (lower) → prints in lang, newest first
+  if (lang !== 'en') {
+    const names = [...new Set([...english.values()].map((c) => c.name))]
+    const queries = orQueries(names, `lang:${lang} -is:digital`)
+    let done = 0
+    for (const query of queries) {
+      // unique=cards: uma impressão (a mais recente no idioma) por carta → sem paginar as dezenas de terras básicas.
+      // A galeria completa de impressões vem sob demanda em listPrintings().
+      const cards = await sf.all(`/cards/search?q=${q(query)}&unique=cards&order=released&dir=desc&include_extras=true`)
+      for (const c of cards) {
+        const k = c.name.toLowerCase()
+        if (!localized.has(k)) localized.set(k, [])
+        localized.get(k)!.push(c)
+      }
+      done++
+      onProgress?.(entries.length + Math.round((done / queries.length) * entries.length), entries.length * 2)
+    }
+  }
+
+  const cards: ResolvedCard[] = []
+  const notFound: string[] = []
   for (const e of entries) {
     const en = english.get(e)
     if (!en) {
       notFound.push(e.name)
-    } else if (lang === 'en') {
-      cards.push(toResolved(e, en, lang))
-    } else {
-      let loc: SfCard | null = null
-      if (e.set && e.collector) loc = await sf.request<SfCard>(`/cards/${q(e.set)}/${q(e.collector)}/${lang}`)
-      if (!loc) loc = await findLocalized(sf, en.name, lang, e.set)
-      cards.push(toResolved(e, loc ?? en, lang))
+      continue
     }
-    onProgress?.(++done, entries.length)
+    let chosen = en
+    if (lang !== 'en') {
+      const prints = (localized.get(en.name.toLowerCase()) ?? []).filter((c) => toPrinting(c).faces.length)
+      chosen = prints.find((c) => c.set === en.set && (!e.collector || c.collector_number === en.collector_number)) ?? prints.find((c) => c.set === en.set) ?? prints[0] ?? en
+      if (!e.set && prints.length) chosen = prints[0]
+    }
+    cards.push({ entry: e, fallback: chosen.lang !== lang, printing: toPrinting(chosen) })
   }
-  return { cards, notFound }
+  onProgress?.(1, 1)
+  return { cards, notFound, requests: sf.requests - start }
+}
+
+/** Todas as impressões de uma carta: primeiro no idioma pedido, depois em inglês. */
+export async function listPrintings(oracleId: string, lang: string, sf: ScryfallClient): Promise<Printing[]> {
+  const base = `/cards/search?unique=prints&order=released&dir=desc&include_extras=true&q=`
+  const local = lang === 'en' ? [] : await sf.all(base + q(`oracleid:${oracleId} lang:${lang} -is:digital`), 2)
+  const en = await sf.all(base + q(`oracleid:${oracleId} lang:en -is:digital`), 2)
+  return [...local, ...en].map(toPrinting).filter((p) => p.faces.length)
 }

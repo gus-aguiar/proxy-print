@@ -13,6 +13,7 @@ describe('buildPdf', () => {
     const bytes = await buildPdf(Array(10).fill(img), { ...base, back: { kind: 'image', ...img, artMm: { w: 69, h: 94 } } })
     const doc = await PDFDocument.load(bytes)
     expect(doc.getPageCount()).toBe(4)
+    // versos no final: página 3 e 4 são versos
     const { width, height } = doc.getPage(0).getSize()
     expect(width / MM).toBeCloseTo(210, 1)
     expect(height / MM).toBeCloseTo(297, 1)

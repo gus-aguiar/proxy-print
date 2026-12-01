@@ -71,11 +71,14 @@ describe('alinhamento do verso', () => {
   it('cada página de frente ganha um verso com o mesmo número de cartas', () => {
     const l = computeLayout({ paper: 'a4', margin: 5, bleed: 0, gap: 0 })
     const plan = planPages(20, l, { kind: 'image', bytes: new Uint8Array(), mime: 'image/jpeg' }, 'long')
+    // padrão: todas as frentes e depois todos os versos, na mesma ordem
     expect(plan.map((p) => `${p.side}:${p.sheet}:${p.slots.length}`)).toEqual([
-      'front:1:9', 'back:1:9', 'front:2:9', 'back:2:9', 'front:3:2', 'back:3:2',
+      'front:1:9', 'front:2:9', 'front:3:2', 'back:1:9', 'back:2:9', 'back:3:2',
     ])
     // última folha com 2 cartas: versos nas colunas espelhadas (2 e 1)
     expect(plan[5].slots.map((s) => s.slot.col)).toEqual([2, 1])
+    const inter = planPages(20, l, { kind: 'image', bytes: new Uint8Array(), mime: 'image/jpeg' }, 'long', 'interleaved')
+    expect(inter.map((p) => `${p.side}:${p.sheet}`)).toEqual(['front:1', 'back:1', 'front:2', 'back:2', 'front:3', 'back:3'])
     expect(planPages(20, l, { kind: 'none' }, 'long').every((p) => p.side === 'front')).toBe(true)
   })
 })
