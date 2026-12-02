@@ -29,6 +29,8 @@ function fakeApi(opts: { rateLimitOnce?: boolean } = {}) {
     if (url.includes('/cards/search')) {
       const q = decodeURIComponent(url.split('q=')[1].split('&')[0])
       const lang = /lang:(\w+)/.exec(q)?.[1] ?? 'en'
+      // nenhuma carta deste catálogo falso é token
+      if (q.includes('t:token')) return json({ object: 'error' }, 404)
       if (q.includes('oracleid:')) return json({ data: [card('X', lang, { id: `x-${lang}-1` }), card('X', lang, { id: `x-${lang}-2` })] })
       const names = [...q.matchAll(/!"([^"]+)"/g)].map((m) => m[1]).filter((n) => !NO_PT.has(n))
       if (!names.length) return json({ object: 'error' }, 404)

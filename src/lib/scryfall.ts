@@ -40,6 +40,17 @@ export interface ResolvedCard {
   /** requested language not available → English */
   fallback: boolean
   printing: Printing
+  /** tokens que a carta cria e resultado de meld (de all_parts), para "Incluir tokens e extras" */
+  extras?: ExtraRef[]
+  /** esta carta é um extra adicionado automaticamente (não veio da lista) */
+  extra?: ExtraKind
+}
+
+export type ExtraKind = 'token' | 'meld'
+export interface ExtraRef {
+  id: string
+  name: string
+  kind: ExtraKind
 }
 export interface ResolveResult {
   cards: ResolvedCard[]
@@ -60,6 +71,21 @@ interface SfCard {
   digital?: boolean
   image_uris?: { normal: string; large: string }
   card_faces?: { name: string; printed_name?: string; oracle_id?: string; image_uris?: { normal: string; large: string } }[]
+  layout?: string
+  all_parts?: { id: string; component: string; name: string }[]
+}
+
+/** Tokens (inclui emblemas) que a carta cria e o resultado de meld, sem repetir a própria carta. */
+export function extrasOf(c: SfCard): ExtraRef[] {
+  // o all_parts de um token lista outros tokens parecidos (Treasure → Smaug, Goblin Shaman…), não o que ele cria
+  if (c.layout === 'token' || c.layout === 'double_faced_token' || c.layout === 'emblem') return []
+  const out: ExtraRef[] = []
+  for (const p of c.all_parts ?? []) {
+    if (p.id === c.id || p.name === c.name) continue
+    if (p.component === 'token') out.push({ id: p.id, name: p.name, kind: 'token' })
+    else if (p.component === 'meld_result') out.push({ id: p.id, name: p.name, kind: 'meld' })
+  }
+  return out
 }
 interface SfList {
   data: SfCard[]
@@ -215,6 +241,20 @@ export async function resolveDeck(
     void batches
   }
 
+  // 1b) Tokens digitados na lista ("3 Treasure"): o /collection devolve um token de duas faces
+  // qualquer ("Dinosaur // Treasure"), que não bate com o nome. Busca o token de uma face pelo nome exato.
+  const missing = entries.filter((e) => !english.has(e) && !e.set)
+  if (missing.length) {
+    const names = [...new Set(missing.map((e) => e.name))]
+    for (const query of orQueries(names, '(t:token or t:emblem) -layout:double_faced_token')) {
+      const found = await sf.all(`/cards/search?q=${q(query)}&unique=cards&order=released&dir=desc&include_extras=true`, 1)
+      for (const e of missing) {
+        const hit = found.find((c) => c.name.toLowerCase() === e.name.toLowerCase())
+        if (hit && !english.has(e)) english.set(e, hit)
+      }
+    }
+  }
+
   // 2) Impressões localizadas: uma busca OR para várias cartas por vez.
   const localized = new Map<string, SfCard[]>() // english name (lower) → prints in lang, newest first
   if (lang !== 'en') {
@@ -249,10 +289,40 @@ export async function resolveDeck(
       chosen = prints.find((c) => c.set === en.set && (!e.collector || c.collector_number === en.collector_number)) ?? prints.find((c) => c.set === en.set) ?? prints[0] ?? en
       if (!e.set && prints.length) chosen = prints[0]
     }
-    cards.push({ entry: e, fallback: chosen.lang !== lang, printing: toPrinting(chosen) })
+    cards.push({ entry: e, fallback: chosen.lang !== lang, printing: toPrinting(chosen), extras: extrasOf(en) })
   }
   onProgress?.(1, 1)
   return { cards, notFound, requests: sf.requests - start }
+}
+
+/**
+ * Tokens e resultados de meld que o deck cria, 1 de cada, em inglês (tokens quase nunca têm impressão localizada).
+ * Pula o que já está na lista pelo nome. Busca em lote no /cards/collection por id.
+ */
+export async function resolveExtras(cards: ResolvedCard[], sf = new ScryfallClient()): Promise<ResolvedCard[]> {
+  const inDeck = new Set(cards.map((c) => c.printing.name.toLowerCase()))
+  const refs = new Map<string, ExtraRef>()
+  const seenName = new Set<string>()
+  for (const c of cards)
+    for (const x of c.extras ?? []) {
+      const k = x.name.toLowerCase()
+      if (inDeck.has(k) || seenName.has(k)) continue
+      seenName.add(k)
+      refs.set(x.id, x)
+    }
+  const ids = [...refs.keys()]
+  const out: ResolvedCard[] = []
+  for (let i = 0; i < ids.length; i += 75) {
+    const res = await sf.request<SfList>('/cards/collection', { identifiers: ids.slice(i, i + 75).map((id) => ({ id })) })
+    for (const c of res?.data ?? []) {
+      const ref = refs.get(c.id)
+      const printing = toPrinting(c)
+      if (!ref || !printing.faces.length) continue
+      out.push({ entry: { qty: 1, name: c.name }, fallback: false, printing, extra: ref.kind })
+    }
+  }
+  // tokens primeiro, depois meld; ordem alfabética dentro de cada grupo
+  return out.sort((a, b) => (a.extra === b.extra ? a.printing.name.localeCompare(b.printing.name) : a.extra === 'token' ? -1 : 1))
 }
 
 /** Todas as impressões de uma carta: primeiro no idioma pedido, depois em inglês. */

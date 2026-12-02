@@ -268,3 +268,6 @@ label small { font-weight: 400; font-size: .78rem; }
 .mine span { overflow-wrap: anywhere; }
 .mine .del { position: absolute; top: -6px; right: -6px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: .8rem; cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 6px rgb(0 0 0 / .2); }
 .mine .del::before { content: ''; position: absolute; inset: -7px; }
+.card.extra { cursor: default; }
+.card.extra span { color: var(--accent); font-weight: 700; }
+.extras-switch { margin-top: 10px; }
