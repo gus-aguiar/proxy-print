@@ -95,9 +95,8 @@ h2 small { font-weight: 500; color: var(--mute); font-size: .8rem; }
 .card { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; min-width: 0; }
 .card img { width: 100%; aspect-ratio: 488 / 680; border-radius: 5px; display: block; background: var(--field); }
 .card span { display: block; font-size: .68rem; color: var(--mute); text-align: center; margin-top: 2px; }
-.card .qty, .card .tag { position: absolute; top: 4px; font-size: .7rem; padding: 1px 6px; border-radius: 999px; }
+.card .qty { position: absolute; top: 4px; font-size: .7rem; padding: 1px 6px; border-radius: 999px; }
 .card .qty { right: 4px; background: var(--accent); color: var(--accent-ink); }
-.card .tag { left: 4px; background: #fff3c4; color: #5a3d00; }
 .card:hover img { outline: 3px solid var(--accent); }
 .picker { width: min(720px, calc(100vw - 24px)); max-height: 86vh; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); padding: 16px; }
 .picker::backdrop { background: rgb(15 5 35 / .6); backdrop-filter: blur(2px); }
