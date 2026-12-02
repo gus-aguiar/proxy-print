@@ -12,6 +12,7 @@ import { useHoverZoom } from './useHoverZoom'
 import type { ZoomItem } from './lib/zoom'
 import { DuplexGuide, OrientPicker } from './DuplexGuide'
 import { pageRanges } from './lib/guideText'
+import { addBack, idbBackStore, listBacks, removeBack, type MyBack } from './lib/myBacks'
 import { WIZARD_SHEET } from './lib/wizard'
 import { DEFAULT_PREFS, clearPrefs, isDefault, loadPrefs, savePrefs, type PrintPrefs } from './lib/prefs'
 import type { WorkerIn, WorkerOut } from './pdf.worker'
@@ -31,6 +32,25 @@ interface Progress {
   label: string
   done: number
   total: number
+}
+
+const backStore = idbBackStore()
+const CHOICE_KEY = 'proxy-print:back-choice:v1'
+type BackPick = { kind: 'preset' | 'mine'; id: string }
+function loadChoice(): BackPick | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHOICE_KEY) ?? 'null') as BackPick | null
+    return v && (v.kind === 'preset' || v.kind === 'mine') && typeof v.id === 'string' ? v : null
+  } catch {
+    return null
+  }
+}
+function saveChoice(v: BackPick) {
+  try {
+    localStorage.setItem(CHOICE_KEY, JSON.stringify(v))
+  } catch {
+    /* sem storage: só não lembra */
+  }
 }
 
 async function toPngOrJpeg(file: File): Promise<{ bytes: Uint8Array; mime: 'image/png' | 'image/jpeg' }> {
@@ -165,8 +185,65 @@ export default function App() {
   const [backPick, setBackMode] = useState<'preset' | 'image'>('preset')
   const backMode: 'none' | 'preset' | 'image' = withBack ? backPick : 'none'
   const [guideOpen, setGuideOpen] = useState(false)
-  const [presetId, setPresetId] = useState(BACK_ART[0].id)
+  const [presetId, setPresetId] = useState(() => {
+    const c = loadChoice()
+    return c?.kind === 'preset' && BACK_ART.some((b) => b.id === c.id) ? c.id : BACK_ART[0].id
+  })
   const [backFile, setBackFile] = useState<File | null>(null)
+  // versos enviados e guardados neste navegador
+  const [mine, setMine] = useState<MyBack[]>([])
+  const [mineId, setMineId] = useState<string | null>(null)
+  const [mineMsg, setMineMsg] = useState('')
+  const mineUrls = useMemo(() => new Map(mine.map((b) => [b.id, URL.createObjectURL(new Blob([b.bytes as BlobPart], { type: b.mime }))])), [mine])
+  useEffect(() => () => mineUrls.forEach((u) => URL.revokeObjectURL(u)), [mineUrls])
+  function pickMine(b: MyBack) {
+    setBackFile(new File([b.bytes as BlobPart], `${b.name}.${b.mime === 'image/png' ? 'png' : 'jpg'}`, { type: b.mime }))
+    setMineId(b.id)
+    setBackMode('image')
+    saveChoice({ kind: 'mine', id: b.id })
+  }
+  useEffect(() => {
+    let live = true
+    listBacks(backStore).then((list) => {
+      if (!live) return
+      setMine(list)
+      const c = loadChoice()
+      const b = c?.kind === 'mine' ? list.find((x) => x.id === c.id) : undefined
+      if (b) pickMine(b)
+    })
+    return () => { live = false }
+  }, [])
+  async function uploadBack(f: File) {
+    setMineMsg('')
+    try {
+      const img = await toPngOrJpeg(f)
+      try {
+        const b = await addBack(backStore, { ...img, name: f.name })
+        setMine(await listBacks(backStore))
+        pickMine(b)
+        setMineMsg((await backStore.persistent()) ? 'Verso guardado neste navegador.' : 'Verso em uso, mas este navegador não deixa guardar (modo privado?).')
+      } catch (e) {
+        // sem espaço ou no limite: usa a imagem mesmo assim, só não guarda
+        setBackFile(f)
+        setMineId(null)
+        setBackMode('image')
+        setMineMsg(`${(e as Error).message} A imagem será usada só agora.`)
+      }
+    } catch {
+      setMineMsg('Não consegui abrir essa imagem. Use PNG ou JPEG.')
+    }
+  }
+  async function deleteMine(b: MyBack) {
+    await removeBack(backStore, b.id).catch(() => {})
+    setMine(await listBacks(backStore))
+    if (mineId === b.id) {
+      setMineId(null)
+      setBackFile(null)
+      setBackMode('preset')
+      saveChoice({ kind: 'preset', id: presetId })
+    }
+    setMineMsg(`“${b.name}” apagado.`)
+  }
   const [flip, setFlip] = useState<FlipEdge>(initial.prefs.flip)
   const [rotateArt, setRotateArt] = useState(initial.prefs.rotateArt)
   const [scale, setScale] = useState<number>(initial.prefs.scale)
@@ -456,17 +533,28 @@ export default function App() {
         {withBack && (<>
         <div className="backs" role="radiogroup" aria-label="Verso">
           {BACK_ART.map((p) => (
-            <button key={p.id} role="radio" aria-checked={backMode === 'preset' && presetId === p.id} className={backMode === 'preset' && presetId === p.id ? 'on' : ''} onClick={() => { setBackMode('preset'); setPresetId(p.id) }}>
+            <button key={p.id} role="radio" aria-checked={backMode === 'preset' && presetId === p.id} className={backMode === 'preset' && presetId === p.id ? 'on' : ''} onClick={() => { setBackMode('preset'); setPresetId(p.id); setMineId(null); saveChoice({ kind: 'preset', id: p.id }) }}>
               <img className="sw" src={backThumbUrl(p.id)} alt="" loading="lazy" width={120} height={163} />
               <span>{p.label}</span>
             </button>
           ))}
-          <label className={`upload ${backMode === 'image' ? 'on' : ''}`}>
-            <i className="sw img" style={backPreview ? { backgroundImage: `url(${backPreview})` } : undefined} />
-            <span>{backFile ? backFile.name : 'Enviar imagem'}</span>
-            <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setBackFile(f); setBackMode('image') } }} />
+          {mine.map((b) => (
+            <div key={b.id} className={`mine ${backMode === 'image' && mineId === b.id ? 'on' : ''}`}>
+              <button role="radio" aria-checked={backMode === 'image' && mineId === b.id} onClick={() => pickMine(b)}>
+                <img className="sw" src={mineUrls.get(b.id)} alt="" />
+                <span>{b.name}</span>
+              </button>
+              <button className="del" onClick={() => deleteMine(b)} aria-label={`Apagar o verso ${b.name}`}>✕</button>
+            </div>
+          ))}
+          <label className={`upload ${backMode === 'image' && !mineId ? 'on' : ''}`}>
+            <i className="sw img" style={backMode === 'image' && !mineId && backPreview ? { backgroundImage: `url(${backPreview})` } : undefined} />
+            <span>{backMode === 'image' && !mineId && backFile ? backFile.name : 'Enviar meu verso'}</span>
+            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void uploadBack(f) }} />
           </label>
         </div>
+        {mineMsg && <p className="hint" role="status">{mineMsg}</p>}
+        {mine.length === 0 && !mineMsg && <p className="hint">Envie a sua arte (PNG ou JPEG, em pé, de preferência 69×94 mm). Ela fica guardada neste navegador para as próximas vezes.</p>}
         {backMode !== 'none' && (
           <div className="grid two">
             <label>Onde ficam os versos
