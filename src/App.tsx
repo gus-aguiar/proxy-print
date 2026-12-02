@@ -329,7 +329,6 @@ export default function App() {
     }
   }
 
-  const fallbacks = cards.filter((c) => c.fallback)
   const page = pages[Math.min(pageIdx, pages.length - 1)]
   // cartas da página atual em tamanho grande (imagem 'large' da Scryfall; verso em alta)
   const zoomItems: ZoomItem[] = (page?.slots ?? []).map(({ imageIndex, genericBack, rotate }) =>
@@ -360,7 +359,7 @@ export default function App() {
         <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Idioma">
           {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
         </select>
-        <p className="hint">Sem impressão nesse idioma, a carta sai em inglês (avisamos quais).</p>
+        <p className="hint">Carta sem impressão nesse idioma sai em inglês.</p>
       </section>
 
       <section className="s-page">
@@ -434,15 +433,13 @@ export default function App() {
               <button key={i} className="card" onClick={() => setPicking(i)} aria-label={`Trocar arte de ${c.printing.printedName}`}>
                 <img src={c.printing.faces[0]?.normal} alt="" loading="lazy" />
                 {c.entry.qty > 1 && <b className="qty">×{c.entry.qty}</b>}
-                {c.fallback && <b className="tag">EN</b>}
                 {c.printing.faces.length > 1 && <img className="face2" src={c.printing.faces[1].normal} alt="" loading="lazy" title="Face 2" />}
                 <span>{c.printing.set.toUpperCase()}</span>
               </button>
             ))}
           </div>
-          {(fallbacks.length > 0 || notFound.length > 0) && (
+          {notFound.length > 0 && (
             <div className="report">
-              {fallbacks.length > 0 && <p><strong>Em inglês</strong> (sem impressão no idioma): {fallbacks.map((c) => c.entry.name).join(', ')}</p>}
               {notFound.length > 0 && <p className="err"><strong>Não encontradas:</strong> {notFound.join(', ')}</p>}
             </div>
           )}
