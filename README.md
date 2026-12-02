@@ -8,7 +8,7 @@ Demo: https://proxy-print.72-60-148-65.sslip.io
 
 - **Language:** localized printings from Scryfall; cards with no printing in that language use the English image.
 - **Art picker:** tap a card to choose any printing (requested language first, then English).
-- **Card backs:** 11 original designs generated from code at 300 dpi, or upload your own (kept in the browser for next time). Backs go at the end of the PDF (default) or interleaved for automatic duplex; a 3-step calibration wizard sets mirroring, art rotation and page order for your printer, plus a fine scale adjustment.
+- **Card backs:** 11 original designs generated from code at 300 dpi, or upload your own (kept in the browser for next time when it allows storage; not in private windows). Backs go at the end of the PDF (default) or interleaved for automatic duplex; a 3-step calibration wizard sets mirroring, art rotation and page order for your printer, plus a fine scale adjustment.
 - **Page:** A4 or Letter, margin, bleed, gap, crop marks or cut lines; page-by-page preview before downloading.
 - **Fast and polite with Scryfall:** batched lookups (`/cards/collection` + OR searches), ~2 req/s on search endpoints, honours `Retry-After`, 24 h IndexedDB cache. A 107-card deck goes from search to PDF in ~8 s (0.3 s cached) — see `docs/PERFORMANCE.md`.
 - PDF built with `pdf-lib` in a Web Worker. No backend.

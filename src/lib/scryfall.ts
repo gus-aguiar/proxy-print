@@ -222,6 +222,8 @@ export async function resolveDeck(
 ): Promise<ResolveResult> {
   const start = sf.requests
   const english = new Map<DeckEntry, SfCard>()
+  // nomes que o /collection respondeu com um token de outro nome (ex.: Treasure → "Dinosaur // Treasure")
+  const tokenish = new Set<DeckEntry>()
   // 1) Identidade em inglês: /cards/collection, 75 por requisição (inclui set+número).
   const batches = Math.ceil(entries.length / 75)
   for (let i = 0; i < entries.length; i += 75) {
@@ -236,6 +238,7 @@ export async function resolveDeck(
         e.set && e.collector ? c.set === e.set && c.collector_number === e.collector : front(c.name) === front(e.name) || c.name.toLowerCase() === e.name.toLowerCase(),
       )
       if (hit) english.set(e, hit)
+      else if (!e.set && data.some((c) => c.layout?.includes('token') && c.name.toLowerCase().split(' // ').includes(e.name.toLowerCase()))) tokenish.add(e)
     }
     onProgress?.(Math.min(i + 75, entries.length), entries.length * (lang === 'en' ? 1 : 2))
     void batches
@@ -243,7 +246,8 @@ export async function resolveDeck(
 
   // 1b) Tokens digitados na lista ("3 Treasure"): o /collection devolve um token de duas faces
   // qualquer ("Dinosaur // Treasure"), que não bate com o nome. Busca o token de uma face pelo nome exato.
-  const missing = entries.filter((e) => !english.has(e) && !e.set)
+  // só para esses: nome errado ou inexistente não gera requisição extra
+  const missing = entries.filter((e) => !english.has(e) && tokenish.has(e))
   if (missing.length) {
     const names = [...new Set(missing.map((e) => e.name))]
     for (const query of orQueries(names, '(t:token or t:emblem) -layout:double_faced_token')) {
@@ -297,27 +301,26 @@ export async function resolveDeck(
 
 /**
  * Tokens e resultados de meld que o deck cria, 1 de cada, em inglês (tokens quase nunca têm impressão localizada).
- * Pula o que já está na lista pelo nome. Busca em lote no /cards/collection por id.
+ * Pula o que já está na lista (mesmo oracle_id). Busca em lote no /cards/collection por id.
  */
 export async function resolveExtras(cards: ResolvedCard[], sf = new ScryfallClient()): Promise<ResolvedCard[]> {
-  const inDeck = new Set(cards.map((c) => c.printing.name.toLowerCase()))
+  const inDeckOracle = new Set(cards.map((c) => c.printing.oracleId))
+  // junta por id aqui e por oracle_id depois da busca: dois "Spirit" diferentes (1/1 e 4/4) são 2 extras;
+  // o mesmo Treasure vindo de cartas diferentes (ids de impressões diferentes) é 1
   const refs = new Map<string, ExtraRef>()
-  const seenName = new Set<string>()
   for (const c of cards)
-    for (const x of c.extras ?? []) {
-      const k = x.name.toLowerCase()
-      if (inDeck.has(k) || seenName.has(k)) continue
-      seenName.add(k)
-      refs.set(x.id, x)
-    }
+    for (const x of c.extras ?? []) refs.set(x.id, x)
   const ids = [...refs.keys()]
   const out: ResolvedCard[] = []
+  const seenOracle = new Set<string>()
   for (let i = 0; i < ids.length; i += 75) {
     const res = await sf.request<SfList>('/cards/collection', { identifiers: ids.slice(i, i + 75).map((id) => ({ id })) })
     for (const c of res?.data ?? []) {
       const ref = refs.get(c.id)
       const printing = toPrinting(c)
       if (!ref || !printing.faces.length) continue
+      if (inDeckOracle.has(printing.oracleId) || seenOracle.has(printing.oracleId)) continue
+      seenOracle.add(printing.oracleId)
       out.push({ entry: { qty: 1, name: c.name }, fallback: false, printing, extra: ref.kind })
     }
   }

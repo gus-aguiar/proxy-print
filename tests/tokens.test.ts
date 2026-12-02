@@ -11,8 +11,13 @@ const DB: Record<string, ReturnType<typeof base>> = {
   gisela: base('gisela', 'Gisela, the Broken Blade', { layout: 'meld', all_parts: [{ id: 'brisela', component: 'meld_result', name: 'Brisela, Voice of Nightmares' }] }),
   maker: base('maker', 'Tireless Provisioner', { all_parts: [{ id: 'treasure', component: 'token', name: 'Treasure' }, { id: 'food', component: 'token', name: 'Food' }, { id: 'dino', component: 'token', name: 'Dinosaur // Treasure' }] }),
   // como na Scryfall real: o token Treasure aponta para outros tokens que fazem Treasure
-  treasure: base('treasure', 'Treasure', { layout: 'token', all_parts: [{ id: 'smaug', component: 'token', name: 'Smaug' }, { id: 'goblin', component: 'token', name: 'Goblin Shaman' }] }),
+  treasure: base('treasure', 'Treasure', { layout: 'token', oracle_id: 'o-treasure', all_parts: [{ id: 'smaug', component: 'token', name: 'Smaug' }, { id: 'goblin', component: 'token', name: 'Goblin Shaman' }] }),
   food: base('food', 'Food', { layout: 'token' }),
+  // dois Spirit diferentes e o mesmo Treasure em outra impressão (id diferente, mesmo oracle)
+  spirits: base('spirits', 'Spirit Maker', { all_parts: [{ id: 'sp1', component: 'token', name: 'Spirit' }, { id: 'sp4', component: 'token', name: 'Spirit' }, { id: 'treasure2', component: 'token', name: 'Treasure' }, { id: 'treasure', component: 'token', name: 'Treasure' }] }),
+  sp1: base('sp1', 'Spirit', { layout: 'token', oracle_id: 'o-spirit-1-1' }),
+  sp4: base('sp4', 'Spirit', { layout: 'token', oracle_id: 'o-spirit-4-4' }),
+  treasure2: base('treasure2', 'Treasure', { layout: 'token', oracle_id: 'o-treasure' }),
   brisela: base('brisela', 'Brisela, Voice of Nightmares', { layout: 'meld' }),
   dino: { ...base('dino', 'Dinosaur // Treasure', { layout: 'double_faced_token' }), image_uris: undefined, card_faces: [{ name: 'Dinosaur', image_uris: img('Dinosaur') }, { name: 'Treasure', image_uris: img('Treasure-back') }] } as never,
 }
@@ -75,6 +80,22 @@ describe('tokens e extras', () => {
     const r = await resolveDeck([{ qty: 2, name: 'Treasure' }], 'en', sf)
     expect(r.cards[0].extras).toEqual([])
     expect(await resolveExtras(r.cards, sf)).toEqual([])
+  })
+  it('tokens diferentes de mesmo nome entram os dois; a mesma ficha em outra impressão entra uma vez', async () => {
+    const sf = new ScryfallClient(fakeApi())
+    const r = await resolveDeck([{ qty: 1, name: 'Spirit Maker' }], 'en', sf)
+    const x = await resolveExtras(r.cards, sf)
+    expect(x.map((c) => [c.printing.name, c.printing.oracleId])).toEqual([
+      ['Spirit', 'o-spirit-1-1'],
+      ['Spirit', 'o-spirit-4-4'],
+      ['Treasure', 'o-treasure'],
+    ])
+  })
+  it('nome que não existe não gera busca extra de token', async () => {
+    const api = fakeApi()
+    const r = await resolveDeck([{ qty: 1, name: 'Lightnig Bolt' }], 'en', new ScryfallClient(api))
+    expect(r.notFound).toEqual(['Lightnig Bolt'])
+    expect(api.calls.filter((u) => u.includes('/cards/search'))).toEqual([])
   })
   it('não adiciona extra que já está na lista', async () => {
     const sf = new ScryfallClient(fakeApi())
