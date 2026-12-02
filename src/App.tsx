@@ -6,7 +6,7 @@ import { BACK_ORIENTS, LIMITS, PAPERS, clampMm, computeLayout, type FlipEdge, ty
 import { fmtSeconds, friendlyError } from './lib/errors'
 import { parseDeckList } from './lib/parse'
 import { DISCLAIMER, planPages, type BackOrder, type CutLines, type PlannedPage, type PrintItem } from './lib/plan'
-import { LANGUAGES, ScryfallClient, listPrintings, resolveDeck, type Printing, type ResolvedCard } from './lib/scryfall'
+import { LANGUAGES, ScryfallClient, listPrintings, resolveDeck, resolveExtras, type Printing, type ResolvedCard } from './lib/scryfall'
 import { Lightbox } from './Zoom'
 import { useHoverZoom } from './useHoverZoom'
 import type { ZoomItem } from './lib/zoom'
@@ -270,6 +270,14 @@ export default function App() {
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [cards, setCards] = useState<ResolvedCard[]>([])
+  // tokens e resultados de meld que o deck cria (buscados sob demanda)
+  const [extras, setExtras] = useState<ResolvedCard[] | null>(null)
+  const [withExtras, setWithExtras] = useState(false)
+  const extraCount = useMemo(() => {
+    const inDeck = new Set(cards.map((c) => c.printing.name.toLowerCase()))
+    return new Set(cards.flatMap((c) => c.extras ?? []).map((x) => x.name.toLowerCase()).filter((n) => !inDeck.has(n))).size
+  }, [cards])
+  const printCards = useMemo(() => (withExtras && extras ? [...cards, ...extras] : cards), [cards, extras, withExtras])
   const [notFound, setNotFound] = useState<string[]>([])
   const [resolvedFor, setResolvedFor] = useState('')
   const [picking, setPicking] = useState<number | null>(null)
@@ -297,14 +305,14 @@ export default function App() {
   const { faces, items } = useMemo(() => {
     const faces: { normal: string; large: string; name: string }[] = []
     const items: PrintItem[] = []
-    for (const c of cards)
+    for (const c of printCards)
       for (let k = 0; k < c.entry.qty; k++) {
         const idx = c.printing.faces.map((f, n) => faces.push({ ...f, name: c.printing.faces.length > 1 ? `${c.printing.printedName} (face ${n + 1})` : c.printing.printedName }) - 1)
         if (idx.length > 1 && backChoiceKind !== 'none') items.push({ front: idx[0], back: idx[1] })
         else for (const i of idx) items.push({ front: i })
       }
     return { faces, items }
-  }, [cards, backChoiceKind])
+  }, [printCards, backChoiceKind])
   const pages = useMemo(
     () => (typeof layout === 'string' || !items.length ? [] : planPages(items, layout, { kind: backChoiceKind } as BackChoice, flip, backOrder, rotateArt, { fronts: reverseFronts, backs: reverseBacks })),
     [layout, items, backChoiceKind, flip, backOrder, rotateArt, reverseFronts, reverseBacks],
@@ -321,6 +329,25 @@ export default function App() {
   const [lightbox, setLightbox] = useState<number | null>(null)
   const hover = useHoverZoom()
 
+  async function toggleExtras(on: boolean) {
+    setWithExtras(on)
+    if (!on || extras) return
+    setError('')
+    setBusy(true)
+    setProgress({ label: 'Buscando tokens e extras', done: 0, total: 1 })
+    try {
+      const x = await resolveExtras(cards, sf)
+      setExtras(x)
+      setStatus(x.length ? `${x.length} ${x.length === 1 ? 'extra adicionado' : 'extras adicionados'} (1 de cada).` : 'Nenhum token ou extra encontrado.')
+    } catch (e) {
+      setWithExtras(false)
+      setError(friendlyError(e))
+    } finally {
+      setBusy(false)
+      setProgress(null)
+    }
+  }
+
   async function search() {
     setError('')
     setBusy(true)
@@ -333,6 +360,8 @@ export default function App() {
         return p ? { ...c, printing: p, fallback: p.lang !== lang } : c
       })
       setCards(kept)
+      setExtras(null)
+      setWithExtras(false)
       setNotFound(r.notFound)
       setResolvedFor(`${lang}|${text}`)
       setPageIdx(0)
@@ -514,7 +543,21 @@ export default function App() {
                 <span>{c.printing.set.toUpperCase()}</span>
               </button>
             ))}
+            {withExtras && extras?.map((c) => (
+              <div key={c.printing.id} className="card extra" role="img" aria-label={`${c.extra === 'meld' ? 'Meld' : 'Token'}: ${c.printing.printedName}`}>
+                <img src={c.printing.faces[0]?.normal} alt="" loading="lazy" />
+                {c.printing.faces.length > 1 && <img className="face2" src={c.printing.faces[1].normal} alt="" loading="lazy" title="Face 2" />}
+                <span>{c.extra === 'meld' ? 'MELD' : 'TOKEN'}</span>
+              </div>
+            ))}
           </div>
+          {extraCount > 0 && (
+            <label className="switch extras-switch">
+              <input type="checkbox" role="switch" checked={withExtras} disabled={busy} onChange={(e) => void toggleExtras(e.target.checked)} />
+              <span>Incluir tokens e extras do deck ({extraCount})</span>
+            </label>
+          )}
+          {extraCount > 0 && <p className="hint">Tokens que as cartas criam e o resultado das cartas meld, 1 de cada. Para mais cópias, escreva na lista (ex.: “4 Treasure”).</p>}
           {notFound.length > 0 && (
             <div className="report">
               {notFound.length > 0 && <p className="err"><strong>Não encontradas:</strong> {notFound.join(', ')}</p>}
