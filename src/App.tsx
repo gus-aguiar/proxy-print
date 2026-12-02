@@ -196,6 +196,7 @@ export default function App() {
   const [mineMsg, setMineMsg] = useState('')
   const mineUrls = useMemo(() => new Map(mine.map((b) => [b.id, URL.createObjectURL(new Blob([b.bytes as BlobPart], { type: b.mime }))])), [mine])
   useEffect(() => () => mineUrls.forEach((u) => URL.revokeObjectURL(u)), [mineUrls])
+  const backTouched = useRef(false)
   function pickMine(b: MyBack) {
     setBackFile(new File([b.bytes as BlobPart], `${b.name}.${b.mime === 'image/png' ? 'png' : 'jpg'}`, { type: b.mime }))
     setMineId(b.id)
@@ -209,7 +210,8 @@ export default function App() {
       setMine(list)
       const c = loadChoice()
       const b = c?.kind === 'mine' ? list.find((x) => x.id === c.id) : undefined
-      if (b) pickMine(b)
+      // não sobrescreve um verso que a pessoa escolheu enquanto o IndexedDB carregava
+      if (b && !backTouched.current) pickMine(b)
     })
     return () => { live = false }
   }, [])
@@ -288,6 +290,8 @@ export default function App() {
   }, [pageIdx])
 
   const backPreview = useMemo(() => (backFile ? URL.createObjectURL(backFile) : null), [backFile])
+  // libera a URL anterior a cada troca de verso (senão cada clique num verso guardado vaza memória)
+  useEffect(() => () => { if (backPreview) URL.revokeObjectURL(backPreview) }, [backPreview])
   const entries = useMemo(() => parseDeckList(text), [text])
   const totalCards = entries.reduce((n, e) => n + e.qty, 0)
   const layout = useMemo(() => {
@@ -557,7 +561,7 @@ export default function App() {
               <span>Incluir tokens e extras do deck ({extraCount})</span>
             </label>
           )}
-          {extraCount > 0 && <p className="hint">Tokens que as cartas criam e o resultado das cartas meld, 1 de cada. Para mais cópias, escreva na lista (ex.: “4 Treasure”).</p>}
+          {extraCount > 0 && withExtras && <p className="hint">Tokens que as cartas criam e o resultado das cartas meld, 1 de cada. Para mais cópias, escreva na lista (ex.: “4 Treasure”).</p>}
           {notFound.length > 0 && (
             <div className="report">
               {notFound.length > 0 && <p className="err"><strong>Não encontradas:</strong> {notFound.join(', ')}</p>}
@@ -576,14 +580,14 @@ export default function App() {
         {withBack && (<>
         <div className="backs" role="radiogroup" aria-label="Verso">
           {BACK_ART.map((p) => (
-            <button key={p.id} role="radio" aria-checked={backMode === 'preset' && presetId === p.id} className={backMode === 'preset' && presetId === p.id ? 'on' : ''} onClick={() => { setBackMode('preset'); setPresetId(p.id); setMineId(null); saveChoice({ kind: 'preset', id: p.id }) }}>
+            <button key={p.id} role="radio" aria-checked={backMode === 'preset' && presetId === p.id} className={backMode === 'preset' && presetId === p.id ? 'on' : ''} onClick={() => { backTouched.current = true; setBackMode('preset'); setPresetId(p.id); setMineId(null); saveChoice({ kind: 'preset', id: p.id }) }}>
               <img className="sw" src={backThumbUrl(p.id)} alt="" loading="lazy" width={120} height={163} />
               <span>{p.label}</span>
             </button>
           ))}
           {mine.map((b) => (
             <div key={b.id} className={`mine ${backMode === 'image' && mineId === b.id ? 'on' : ''}`}>
-              <button role="radio" aria-checked={backMode === 'image' && mineId === b.id} onClick={() => pickMine(b)}>
+              <button role="radio" aria-checked={backMode === 'image' && mineId === b.id} onClick={() => { backTouched.current = true; pickMine(b) }}>
                 <img className="sw" src={mineUrls.get(b.id)} alt="" />
                 <span>{b.name}</span>
               </button>
@@ -593,11 +597,11 @@ export default function App() {
           <label className={`upload ${backMode === 'image' && !mineId ? 'on' : ''}`}>
             <i className="sw img" style={backMode === 'image' && !mineId && backPreview ? { backgroundImage: `url(${backPreview})` } : undefined} />
             <span>{backMode === 'image' && !mineId && backFile ? backFile.name : 'Enviar meu verso'}</span>
-            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void uploadBack(f) }} />
+            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { backTouched.current = true; void uploadBack(f) } }} />
           </label>
         </div>
         {mineMsg && <p className="hint" role="status">{mineMsg}</p>}
-        {mine.length === 0 && !mineMsg && <p className="hint">Envie a sua arte (PNG ou JPEG, em pé, de preferência 69×94 mm). Ela fica guardada neste navegador para as próximas vezes.</p>}
+        {mine.length === 0 && !mineMsg && <p className="hint">Envie a sua arte (PNG, JPEG ou WebP, em pé, de preferência 69×94 mm). Ela fica guardada neste navegador para as próximas vezes.</p>}
         {backMode !== 'none' && (
           <div className="grid two">
             <label>Onde ficam os versos
