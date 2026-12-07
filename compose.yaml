@@ -1,10 +1,10 @@
-# /opt/proxy-print/compose.yaml (= este arquivo) — SPA estática (repo privado gus-aguiar/proxy-print).
+# /opt/proxy-print/compose.yaml (= este arquivo) — SPA estática.
 #
-# Imagem buildada fora da VPS (1 vCPU) e carregada com docker load:
-#   docker build -t proxy-print:<sha> -t proxy-print:latest .
-#   docker save proxy-print:<sha> proxy-print:latest | gzip -1 | ssh minha-vps 'gunzip | docker load'
-#   ssh minha-vps 'cd /opt/proxy-print && TAG=<sha> docker compose up -d --no-build --wait'
-# Rollback: TAG=<sha anterior> docker compose up -d --no-build --wait
+# Este arquivo é a referência: na VPS ele é do root e o deploy não o envia.
+# Mudança aqui = PR + pedido ao hub (docs/DEPLOY.md).
+# Deploy (sem root): deploy/deploy.sh
+#   docker save proxy-print:<sha> | gzip -1 | ssh vps-ops sudo proxy-print-deploy <sha>
+# Rollback: deploy/deploy.sh rollback
 #
 # Sem porta publicada: a borda (/opt/edge) alcança proxy-print-web:8080.
 # Sem segredos nem dados: não há .env nem volume (nada a fazer backup).

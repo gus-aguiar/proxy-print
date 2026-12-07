@@ -1,19 +1,52 @@
 # Deploy de proxy-print
 
-Padrão do vitrine-kit (skill `deploy-vps`): borda Caddy compartilhada (`/opt/edge`, rede `edge`), TLS automático, subdomínio sslip.io. Imagem buildada no PC (VPS de 1 vCPU) e enviada com `docker save | ssh minha-vps docker load`.
+Deploy sem root, pelo contrato do `vitrine-kit/infra/ops-deploy`: os agentes entram na VPS como `ops` (`ssh vps-ops`, fora do grupo `docker`) e só rodam `sudo proxy-print-deploy`. A imagem é buildada no PC (VPS de 1 vCPU).
 
-- **URL alvo:** https://proxy-print.72-60-148-65.sslip.io
-- **Compose:** `compose.yaml` → `/opt/proxy-print/compose.yaml` (container `proxy-print-web:8080`, sem porta publicada)
-- **Borda:** `deploy/proxy-print.caddy` → `/opt/edge/sites/proxy-print.caddy` + `caddy reload`
+- **URL:** https://proxy-print.72-60-148-65.sslip.io
+- **Imagem / container:** `proxy-print:<sha>` / `proxy-print-web:8080` (sem porta publicada; a borda `/opt/edge` alcança pela rede `edge`)
+- **Healthcheck:** `GET /health` responde 200
 - **Sem backup:** SPA estática, sem volume nem segredos; a imagem anterior é o rollback.
-- **Rollback:** `ssh minha-vps 'cd /opt/proxy-print && TAG=<sha anterior> docker compose up -d --no-build --wait'`
-- **Healthcheck:** `GET /health` responde 200 (ajuste no compose se a porta ou rota mudarem)
 
-## Como fazer deploy
+## Deploy
 
 ```bash
-deploy/deploy.sh   # main atual: build no PC → docker load na VPS → compose up com rollback automático → confere 200 em todos os sites da VPS
+deploy/deploy.sh
 ```
+
+Exige árvore limpa. Faz o build do HEAD, envia só a tag do sha e confere o resultado:
+
+```bash
+docker save proxy-print:<sha> | gzip -1 | ssh vps-ops sudo proxy-print-deploy <sha>
+```
+
+- Salve **só** `proxy-print:<sha>`, sem `:latest`: o wrapper lê o `manifest.json` do tar e recusa qualquer outro nome.
+- O sha tem de 7 a 40 hex.
+- Na VPS o wrapper faz `docker load`, `TAG=<sha> docker compose up -d --no-build --wait` e, se o container não ficar healthy, volta sozinho para a imagem anterior (rc=5).
+- Depois o script confere que o `status` mostra `proxy-print:<sha> healthy` e faz o smoke: `/health` e a home (200 e texto "Proxy Print") e 200 nos outros sites da VPS.
+
+Códigos de saída do wrapper: 2 argumento inválido, 3 deploy em andamento, 4 tar recusado, 5 falhou (rollback feito), 6 disco ou snapshot.
+
+## Status
+
+```bash
+deploy/deploy.sh status     # = ssh vps-ops sudo proxy-print-deploy status
+```
+
+Imprime container, imagem, id e saúde, por exemplo `proxy-print-web proxy-print:c46fcad aa6eb6e79045 healthy`.
+
+## Rollback
+
+```bash
+deploy/deploy.sh rollback   # = ssh vps-ops sudo proxy-print-deploy rollback, depois status e smoke
+```
+
+Volta para a imagem anterior ao último deploy. Só essa versão é garantida (o prune noturno mantém 2 imagens por repositório). Para voltar mais, faça o deploy do commit desejado.
+
+## O que ficou com o root
+
+`/opt/proxy-print/compose.yaml`, `.env` (não há: app sem segredos), a borda Caddy (`/opt/edge/sites/proxy-print.caddy`), volumes e cron. Quem troca o compose define montagens e privilégios do container, o que equivale a root.
+
+O `deploy.sh` não envia compose por `scp` nem usa `minha-vps`. O `compose.yaml` e o `deploy/proxy-print.caddy` deste repositório são a referência do que está na VPS: para mudar, abra PR aqui e peça ao hub (Gustavo ou `minha-vps`) para aplicar.
 
 ## Checklist
 - [x] Dockerfile multi-stage (Caddy servindo a SPA; container `read_only`, `no-new-privileges`, 64 MB)
