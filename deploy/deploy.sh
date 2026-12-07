@@ -1,24 +1,44 @@
 #!/usr/bin/env bash
-# Deploy do main atual na VPS (padrão vitrine-kit). Uso: deploy/deploy.sh
-# Build no PC (VPS de 1 vCPU), docker load via ssh, sobe com rollback automático
-# e confere que os outros sites da VPS seguem 200.
+# Deploy sem root (contrato vitrine-kit/infra/ops-deploy): o ops só roda `sudo proxy-print-deploy`.
+# Uso: deploy/deploy.sh            build do HEAD no PC, envia a imagem e faz smoke
+#      deploy/deploy.sh status     container, imagem, id e saúde
+#      deploy/deploy.sh rollback   volta para a imagem anterior ao último deploy
+# O wrapper na VPS faz docker load, compose up --wait e rollback automático (rc=5).
+# compose.yaml, .env e borda Caddy são do root: mudança neles é pedido ao hub (docs/DEPLOY.md).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VPS=${VPS:-minha-vps}
-SHA=$(git rev-parse --short HEAD)
-PREV=$(ssh -o BatchMode=yes "$VPS" "docker inspect proxy-print-web --format '{{.Config.Image}}' 2>/dev/null | cut -d: -f2" || true)
-echo "deploy $SHA (anterior: ${PREV:-nenhuma})"
-docker build -q -t "proxy-print:$SHA" -t proxy-print:latest . >/dev/null
-docker save "proxy-print:$SHA" | gzip -1 | ssh "$VPS" 'gunzip | docker load' >/dev/null
-if ! ssh "$VPS" "cd /opt/proxy-print && TAG=$SHA docker compose up -d --no-build --wait"; then
-  echo "FALHOU: rollback para $PREV" >&2
-  ssh "$VPS" "cd /opt/proxy-print && TAG=$PREV docker compose up -d --no-build --wait"
-  exit 1
+VPS=${VPS:-vps-ops}
+URL=https://proxy-print.72-60-148-65.sslip.io
+remoto() { ssh -o BatchMode=yes "$VPS" sudo proxy-print-deploy "$@"; }
+
+smoke() {
+  local fail=0 c
+  for u in "$URL/health" "$URL/" https://srv995296.hstgr.cloud/api/health https://72-60-148-65.sslip.io/health https://lista.72-60-148-65.sslip.io/api/health https://mtg.72-60-148-65.sslip.io/api/health https://tarot.72-60-148-65.sslip.io/; do
+    c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$u" || true); echo "$c $u"; [ "$c" = 200 ] || fail=1
+  done
+  curl -fs --max-time 15 "$URL/" | grep -q 'Proxy Print' || { echo "FALHOU: home sem 'Proxy Print'" >&2; fail=1; }
+  return $fail
+}
+
+case "${1:-}" in
+  status) remoto status; exit ;;
+  rollback) remoto rollback; remoto status; smoke; exit ;;
+  "") ;;
+  *) echo "uso: deploy/deploy.sh [status|rollback]" >&2; exit 2 ;;
+esac
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "FALHOU: árvore com mudanças não commitadas; o sha não descreveria a imagem" >&2; exit 2
 fi
-ssh "$VPS" "docker tag proxy-print:$SHA proxy-print:latest"
-fail=0
-for u in https://proxy-print.72-60-148-65.sslip.io/health https://srv995296.hstgr.cloud/api/health https://72-60-148-65.sslip.io/health https://lista.72-60-148-65.sslip.io/api/health https://mtg.72-60-148-65.sslip.io/api/health https://tarot.72-60-148-65.sslip.io/; do
-  c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$u"); echo "$c $u"; [ "$c" = 200 ] || fail=1
-done
-echo "rollback: ssh $VPS 'cd /opt/proxy-print && TAG=$PREV docker compose up -d --no-build --wait'"
-exit $fail
+SHA=$(git rev-parse --short HEAD)
+echo "antes:  $(remoto status || echo desconhecido)"
+docker build -q -t "proxy-print:$SHA" . >/dev/null
+# Só a tag do sha (sem :latest): o wrapper recusa qualquer outro nome no tar.
+docker save "proxy-print:$SHA" | gzip -1 | remoto "$SHA"
+ST=$(remoto status); echo "depois: $ST"
+case "$ST" in
+  *"proxy-print:$SHA"*healthy*) ;;
+  *) echo "FALHOU: a VPS não está em proxy-print:$SHA healthy" >&2; exit 1 ;;
+esac
+smoke
+echo "rollback: deploy/deploy.sh rollback"
