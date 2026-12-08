@@ -11,7 +11,8 @@ import { Lightbox } from './Zoom'
 import { useHoverZoom } from './useHoverZoom'
 import type { ZoomItem } from './lib/zoom'
 import { DuplexGuide, OrientPicker } from './DuplexGuide'
-import { pageRanges } from './lib/guideText'
+import { pageRanges, printSteps } from './lib/guideText'
+import { loadPicks, loadSession, savePicks, saveSession } from './lib/session'
 import { addBack, idbBackStore, listBacks, removeBack, type MyBack } from './lib/myBacks'
 import { WIZARD_SHEET } from './lib/wizard'
 import { DEFAULT_PREFS, clearPrefs, isDefault, loadPrefs, savePrefs, type PrintPrefs } from './lib/prefs'
@@ -170,18 +171,24 @@ function PrintPicker({ card, lang, onPick, onClose }: { card: ResolvedCard; lang
 }
 
 export default function App() {
-  const [text, setText] = useState('')
-  const [lang, setLang] = useState('pt')
+  // lista e opções da última visita (só neste navegador)
+  const [session] = useState(() => loadSession(LANGUAGES.map((l) => l.code)))
+  const [text, setText] = useState(session.text)
+  const [restored, setRestored] = useState(session.text.trim() !== '')
+  /** lista apagada pelo "Limpar lista", para desfazer */
+  const [undoText, setUndoText] = useState('')
+  const [lang, setLang] = useState(session.lang)
   const [initial] = useState(() => loadPrefs())
   const [paper, setPaper] = useState<PaperId>(initial.prefs.paper)
-  const [margin, setMargin] = useState<number>(LIMITS.margin.def)
-  const [bleed, setBleed] = useState<number>(LIMITS.bleed.def)
-  const [gap, setGap] = useState<number>(LIMITS.gap.def)
-  const [fields, setFields] = useState({ margin: String(LIMITS.margin.def), bleed: String(LIMITS.bleed.def), gap: String(LIMITS.gap.def) })
+  const [margin, setMargin] = useState<number>(session.margin)
+  const [bleed, setBleed] = useState<number>(session.bleed)
+  const [gap, setGap] = useState<number>(session.gap)
+  const [fields, setFields] = useState({ margin: String(session.margin), bleed: String(session.bleed), gap: String(session.gap) })
   /** artes escolhidas pelo usuário, por idioma + nome, sobrevivem a uma nova busca */
-  const picks = useRef(new Map<string, import('./lib/scryfall').Printing>())
-  const [cutLines, setCutLines] = useState<CutLines>('marks')
-  const [withBack, setWithBack] = useState(false)
+  const picks = useRef<Map<string, Printing>>(null!)
+  picks.current ??= loadPicks()
+  const [cutLines, setCutLines] = useState<CutLines>(session.cutLines)
+  const [withBack, setWithBack] = useState(session.withBack)
   const [backPick, setBackMode] = useState<'preset' | 'image'>('preset')
   const backMode: 'none' | 'preset' | 'image' = withBack ? backPick : 'none'
   const [guideOpen, setGuideOpen] = useState(false)
@@ -266,7 +273,16 @@ export default function App() {
     setPaper(d.paper); setFlip(d.flip); setRotateArt(d.rotateArt); setBackOrder(d.backOrder)
     setReverseFronts(d.reverseFronts); setReverseBacks(d.reverseBacks); setScale(d.scale); setScaleField(String(d.scale))
   }
-  const [guidePage, setGuidePage] = useState(false)
+  const [guidePage, setGuidePage] = useState(session.guidePage)
+  useEffect(() => {
+    saveSession({ text, lang, margin, bleed, gap, cutLines, withBack, guidePage })
+  }, [text, lang, margin, bleed, gap, cutLines, withBack, guidePage])
+  /** passo a passo do PDF que acabou de ser baixado (some quando algo muda) */
+  const [howto, setHowto] = useState<{ steps: string[]; backs: boolean; key: string } | null>(null)
+  const howtoRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (howto) howtoRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [howto])
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<Progress | null>(null)
   const [status, setStatus] = useState('')
@@ -370,7 +386,8 @@ export default function App() {
       setResolvedFor(`${lang}|${text}`)
       setPageIdx(0)
       const n = r.cards.reduce((s, c) => s + c.entry.qty, 0)
-      setStatus(`${n} ${n === 1 ? 'carta encontrada' : 'cartas encontradas'} ${performance.now() - t0 < 100 ? '(do cache)' : `em ${fmtSeconds(performance.now() - t0)} s`}. Toque numa carta para trocar a arte.`)
+      setRestored(false)
+      setStatus(n === 0 ? '' : `${n} ${n === 1 ? 'carta encontrada' : 'cartas encontradas'} ${performance.now() - t0 < 100 ? '(do cache)' : `em ${fmtSeconds(performance.now() - t0)} s`}. Toque numa carta para trocar a arte.`)
     } catch (e) {
       setError(friendlyError(e))
     } finally {
@@ -410,6 +427,7 @@ export default function App() {
       setTimeout(() => URL.revokeObjectURL(url), 60_000)
       const sheets = pages.filter((p) => p.side === 'front').length
       const hasBacks = pages.some((p) => p.side === 'back')
+      setHowto({ steps: printSteps(flip, backOrder, pageRanges(pages, guideOffset), guideOffset), backs: hasBacks, key: pdfKey })
       setStatus(`PDF pronto em ${fmtSeconds(performance.now() - t0)} s: ${items.length} cartas, ${sheets} ${sheets === 1 ? 'folha' : 'folhas'}${hasBacks ? (backOrder === 'end' ? ' + versos no final' : ' intercaladas com versos') : ''}.`)
     } catch (e) {
       setError(friendlyError(e))
@@ -439,6 +457,10 @@ export default function App() {
     }
   }
 
+  // páginas do manual antes das cartas (2 no intercalado, para não desalinhar o duplex)
+  const guideOffset = withBack && guidePage ? (backOrder === 'interleaved' && pages.some((p) => p.side === 'back') ? 2 : 1) : 0
+  // tudo o que muda o PDF: se mudar depois do download, o passo a passo deixa de valer
+  const pdfKey = JSON.stringify([resolvedFor, paper, margin, bleed, gap, cutLines, backMode, presetId, mineId, flip, backOrder, rotateArt, reverseFronts, reverseBacks, scale, guideOffset, items.length, pages.length])
   const page = pages[Math.min(pageIdx, pages.length - 1)]
   // cartas da página atual em tamanho grande (imagem 'large' da Scryfall; verso em alta)
   const zoomItems: ZoomItem[] = (page?.slots ?? []).map(({ imageIndex, genericBack, rotate }) =>
@@ -456,12 +478,15 @@ export default function App() {
 
       <section className="s-list">
         <h2><span>1</span> Lista do deck</h2>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={SAMPLE} rows={8} aria-label="Lista do deck" />
+        <textarea value={text} onChange={(e) => { setText(e.target.value); setRestored(false); setUndoText('') }} placeholder={SAMPLE} rows={8} aria-label="Lista do deck" />
         <p className="hint">
           Cole o texto do Moxfield (Exportar → Copiar texto), Arena ou uma carta por linha.{' '}
           {totalCards > 0 && <strong>{totalCards} cartas, {entries.length} nomes.</strong>}
           {!text && <button className="link" onClick={() => setText(SAMPLE)}>Usar exemplo</button>}
+          {text && <>{' '}<button className="link" onClick={() => { setUndoText(text); setText(''); setRestored(false) }}>Limpar lista</button></>}
+          {!text && undoText && <>{' '}<button className="link" onClick={() => { setText(undoText); setUndoText('') }}>Desfazer limpeza</button></>}
         </p>
+        {restored && text && <p className="saved" role="status"><span>✓ Sua lista e as opções da última visita. Toque em “Buscar cartas” para continuar.</span></p>}
       </section>
 
       <section className="s-lang">
@@ -562,12 +587,14 @@ export default function App() {
             </label>
           )}
           {extraCount > 0 && withExtras && <p className="hint">Tokens que as cartas criam e o resultado das cartas meld, 1 de cada. Para mais cópias, escreva na lista (ex.: “4 Treasure”).</p>}
-          {notFound.length > 0 && (
-            <div className="report">
-              {notFound.length > 0 && <p className="err"><strong>Não encontradas:</strong> {notFound.join(', ')}</p>}
-            </div>
-          )}
         </section>
+      )}
+
+      {notFound.length > 0 && (
+        <div className="report" role="alert">
+          <p className="err"><strong>{notFound.length === 1 ? 'Não encontrei 1 carta' : `Não encontrei ${notFound.length} cartas`}:</strong> {notFound.join(', ')}</p>
+          <p className="hint">{cards.length > 0 && !stale ? 'Elas ficam fora do PDF. ' : ''}Confira a grafia na lista (uma carta por linha, nome em inglês funciona sempre) e busque de novo.</p>
+        </div>
       )}
 
       <section className="s-back">
@@ -671,7 +698,7 @@ export default function App() {
       {withBack && guideOpen && (
         <DuplexGuide
           flip={flip} setFlip={setFlip} order={backOrder} rotateArt={rotateArt}
-          ranges={pages.length ? pageRanges(pages, guidePage ? (backOrder === 'interleaved' && pages.some((p) => p.side === 'back') ? 2 : 1) : 0) : undefined}
+          ranges={pages.length ? pageRanges(pages, guideOffset) : undefined}
           onTestSheet={testSheet} busy={busy} onClose={() => setGuideOpen(false)}
           onApply={(r) => { setFlip(r.flip); setRotateArt(r.rotateArt); setReverseBacks(r.reverseBacks) }}
         />
@@ -687,6 +714,18 @@ export default function App() {
         )}
       </div>
       {!progress && status && <p className="status" aria-live="polite">{status}</p>}
+      {howto && howto.key === pdfKey && !busy && (
+        <section className="howto" ref={howtoRef} aria-labelledby="howto-h">
+          <h2 id="howto-h">Como imprimir este PDF</h2>
+          <ol>{howto.steps.map((t, i) => <li key={i}>{t}</li>)}</ol>
+          {howto.backs && (
+            <p className="hint">
+              Primeira vez nesta impressora? Teste com uma folha antes de gastar papel:{' '}
+              <button className="link" onClick={() => setGuideOpen(true)} aria-haspopup="dialog">acertar frente e verso em 3 passos</button>
+            </p>
+          )}
+        </section>
+      )}
       {error && <p className="hint err center" role="alert">{error}</p>}
 
       {hover.node}
@@ -701,6 +740,7 @@ export default function App() {
           onClose={() => setPicking(null)}
           onPick={(p) => {
             picks.current.set(pickKey(lang, cards[picking].entry), p)
+            savePicks(picks.current)
             setCards((cs) => cs.map((c, i) => (i === picking ? { ...c, printing: p, fallback: p.lang !== lang } : c)))
           }}
         />
