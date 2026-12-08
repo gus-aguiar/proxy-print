@@ -272,7 +272,7 @@ label small { font-weight: 400; font-size: .78rem; }
 .card.extra span { color: var(--accent); font-weight: 700; }
 .extras-switch { margin-top: 10px; }
 
-.report { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); }
+.report { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); }
 .howto { margin-top: 12px; scroll-margin-bottom: 120px; }
 .howto h2 { margin-top: 0; }
 .howto ol { margin: 8px 0 0; padding-left: 1.4em; display: grid; gap: 8px; font-size: .95rem; line-height: 1.45; }
