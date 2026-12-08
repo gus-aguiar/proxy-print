@@ -16,6 +16,40 @@ export function pageRanges(pages: Pick<PlannedPage, 'side'>[], offset = 0): Page
 
 const range = (r: [number, number]) => (r[0] === r[1] ? `página ${r[0]}` : `páginas ${r[0]} a ${r[1]}`)
 
+/** Como virar a pilha entre as frentes e os versos, para a orientação escolhida. */
+export function turnText(flip: FlipEdge): string {
+  return flip === 'none' || flip === 'rot180'
+    ? `Vire a pilha do jeito que fez na folha de teste (orientação "${flip === 'none' ? 'Sem espelhar' : 'Girar 180°'}").`
+    : flip === 'long'
+    ? 'Vire a pilha pela borda longa, como página de livro: a borda de cima continua entrando primeiro na impressora.'
+    : 'Vire a pilha pela borda curta, como bloco de notas: agora a borda de baixo entra primeiro na impressora.'
+}
+
+/**
+ * O que fazer com o PDF que acabou de baixar, com os números de página dele.
+ * Curto de propósito: a calibração da impressora fica no assistente e no manual.
+ */
+export function printSteps(flip: FlipEdge, order: BackOrder, r: PageRanges, guidePages = 0): string[] {
+  const size = 'Abra o PDF e mande imprimir em Retrato, escala 100% / Tamanho real (desligue "Ajustar à página").'
+  const cut = 'Corte as cartas: cada uma mede 63×88 mm.'
+  const manual = guidePages ? ` A página ${guidePages > 1 ? '1 e a 2 são' : '1 é'} o manual: não precisa imprimir.` : ''
+  if (!r.backs) return [size, `Imprima as ${range(r.fronts)}.${manual}`, cut]
+  if (order === 'interleaved')
+    return [
+      size,
+      `Ligue "Frente e verso" (duplex) na impressora, virando pela ${flip === 'short' ? 'borda curta' : 'borda longa'}.`,
+      `Imprima as ${range([r.fronts[0], r.backs[1]])} de uma vez.${manual}`,
+      'Olhe uma folha contra a luz: o verso tem que cair atrás da carta. ' + cut,
+    ]
+  return [
+    size,
+    `Imprima só as frentes: ${range(r.fronts)}.${manual}`,
+    `${turnText(flip)} Recoloque na bandeja sem mudar a ordem das folhas.`,
+    `Imprima os versos: ${range(r.backs)}.`,
+    'Olhe uma folha contra a luz: o verso tem que cair atrás da carta. ' + cut,
+  ]
+}
+
 /** Passo a passo de frente e verso. Mesmo texto na tela e na página do PDF (só caracteres WinAnsi). */
 export function guideSteps(flip: FlipEdge, order: BackOrder, r?: PageRanges, rotateArt = false): string[] {
   const art =
@@ -34,12 +68,7 @@ export function guideSteps(flip: FlipEdge, order: BackOrder, r?: PageRanges, rot
       check,
       r ? `Imprima tudo de uma vez (${range([r.fronts[0], r.backs?.[1] ?? r.fronts[1]])}).` : 'Imprima tudo de uma vez.',
     ]
-  const turn =
-    flip === 'none' || flip === 'rot180'
-      ? `Vire a pilha do jeito que fez na folha de teste (orientação "${flip === 'none' ? 'Sem espelhar' : 'Girar 180°'}").`
-      : flip === 'long'
-      ? 'Vire a pilha pela borda longa, como página de livro: a borda de cima continua entrando primeiro na impressora.'
-      : 'Vire a pilha pela borda curta, como bloco de notas: agora a borda de baixo entra primeiro na impressora.'
+  const turn = turnText(flip)
   return [
     first,
     test,
