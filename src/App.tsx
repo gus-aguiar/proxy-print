@@ -175,6 +175,8 @@ export default function App() {
   const [session] = useState(() => loadSession(LANGUAGES.map((l) => l.code)))
   const [text, setText] = useState(session.text)
   const [restored, setRestored] = useState(session.text.trim() !== '')
+  /** lista apagada pelo "Limpar lista", para desfazer */
+  const [undoText, setUndoText] = useState('')
   const [lang, setLang] = useState(session.lang)
   const [initial] = useState(() => loadPrefs())
   const [paper, setPaper] = useState<PaperId>(initial.prefs.paper)
@@ -476,14 +478,15 @@ export default function App() {
 
       <section className="s-list">
         <h2><span>1</span> Lista do deck</h2>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={SAMPLE} rows={8} aria-label="Lista do deck" />
+        <textarea value={text} onChange={(e) => { setText(e.target.value); setRestored(false); setUndoText('') }} placeholder={SAMPLE} rows={8} aria-label="Lista do deck" />
         <p className="hint">
           Cole o texto do Moxfield (Exportar → Copiar texto), Arena ou uma carta por linha.{' '}
           {totalCards > 0 && <strong>{totalCards} cartas, {entries.length} nomes.</strong>}
           {!text && <button className="link" onClick={() => setText(SAMPLE)}>Usar exemplo</button>}
-          {text && <>{' '}<button className="link" onClick={() => { setText(''); setRestored(false) }}>Limpar lista</button></>}
+          {text && <>{' '}<button className="link" onClick={() => { setUndoText(text); setText(''); setRestored(false) }}>Limpar lista</button></>}
+          {!text && undoText && <>{' '}<button className="link" onClick={() => { setText(undoText); setUndoText('') }}>Desfazer limpeza</button></>}
         </p>
-        {restored && text && <p className="saved" role="status"><span>✓ Lista, opções e artes da última visita. Toque em “Buscar cartas” para continuar.</span></p>}
+        {restored && text && <p className="saved" role="status"><span>✓ Sua lista e as opções da última visita. Toque em “Buscar cartas” para continuar.</span></p>}
       </section>
 
       <section className="s-lang">
@@ -587,10 +590,10 @@ export default function App() {
         </section>
       )}
 
-      {notFound.length > 0 && !stale && (
+      {notFound.length > 0 && (
         <div className="report" role="alert">
           <p className="err"><strong>{notFound.length === 1 ? 'Não encontrei 1 carta' : `Não encontrei ${notFound.length} cartas`}:</strong> {notFound.join(', ')}</p>
-          <p className="hint">{cards.length > 0 ? 'Elas ficam fora do PDF. ' : ''}Confira a grafia na lista (uma carta por linha, nome em inglês funciona sempre) e busque de novo.</p>
+          <p className="hint">{cards.length > 0 && !stale ? 'Elas ficam fora do PDF. ' : ''}Confira a grafia na lista (uma carta por linha, nome em inglês funciona sempre) e busque de novo.</p>
         </div>
       )}
 

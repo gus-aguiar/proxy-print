@@ -32,8 +32,8 @@ export function turnText(flip: FlipEdge): string {
 export function printSteps(flip: FlipEdge, order: BackOrder, r: PageRanges, guidePages = 0): string[] {
   const size = 'Abra o PDF e mande imprimir em Retrato, escala 100% / Tamanho real (desligue "Ajustar à página").'
   const cut = 'Corte as cartas: cada uma mede 63×88 mm.'
-  const manual = guidePages ? ` A página ${guidePages > 1 ? '1 e a 2 são' : '1 é'} o manual: não precisa imprimir.` : ''
-  if (!r.backs) return [size, `Imprima as ${range(r.fronts)}.${manual}`, cut]
+  const manual = guidePages > 1 ? ' As páginas 1 e 2 (o manual e o verso dele, em branco) podem ficar de fora.' : guidePages ? ' A página 1 é o manual: não precisa imprimir.' : ''
+  if (!r.backs) return [size, `Imprima tudo: ${range(r.fronts)}.${manual}`, cut]
   if (order === 'interleaved')
     return [
       size,
