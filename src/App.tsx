@@ -524,8 +524,8 @@ export default function App() {
           ))}
           <label>Linhas de corte
             <select value={cutLines} onChange={(e) => setCutLines(e.target.value as CutLines)}>
-              <option value="marks">Marcas nas bordas</option>
-              <option value="lines">Linhas tracejadas</option>
+              <option value="marks">Marcas</option>
+              <option value="lines">Tracejado</option>
               <option value="none">Nenhuma</option>
             </select>
           </label>
@@ -559,6 +559,12 @@ export default function App() {
         )}
       </section>
 
+      {cards.length === 0 && (
+        <section className="s-cards">
+          <h2><span>4</span> Artes</h2>
+          <p className="hint">Depois de “Buscar cartas”, as cartas aparecem aqui para você escolher a arte de cada uma.</p>
+        </section>
+      )}
       {cards.length > 0 && (
         <section className="s-cards">
           <h2><span>4</span> Artes <small>{stale && '· lista ou idioma mudou, busque de novo'}</small></h2>
