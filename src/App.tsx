@@ -15,6 +15,8 @@ import { pageRanges, printSteps } from './lib/guideText'
 import { loadPicks, loadSession, savePicks, saveSession } from './lib/session'
 import { addBack, idbBackStore, listBacks, removeBack, type MyBack } from './lib/myBacks'
 import { WIZARD_SHEET } from './lib/wizard'
+import { SAMPLE_SET, sampleDeck } from './lib/sample'
+import { Hero } from './Hero'
 import { DEFAULT_PREFS, clearPrefs, isDefault, loadPrefs, savePrefs, type PrintPrefs } from './lib/prefs'
 import type { WorkerIn, WorkerOut } from './pdf.worker'
 
@@ -396,6 +398,23 @@ export default function App() {
     }
   }
 
+  /** deck de exemplo: sem rede, cartas fictícias servidas pelo próprio site */
+  function tryExample() {
+    const d = sampleDeck(lang)
+    setError('')
+    setText(d.text)
+    setCards(d.cards)
+    setExtras(null)
+    setWithExtras(false)
+    setNotFound([])
+    setResolvedFor(`${lang}|${d.text}`)
+    setPageIdx(0)
+    setRestored(false)
+    setUndoText('')
+    setStatus(`Deck de exemplo carregado: ${d.cards.reduce((n, c) => n + c.entry.qty, 0)} cartas fictícias. Veja a prévia e baixe o PDF.`)
+    requestAnimationFrame(() => document.querySelector('.s-cards')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+
   async function download() {
     setError('')
     setBusy(true)
@@ -471,11 +490,8 @@ export default function App() {
 
   return (
     <main>
-      <header>
-        <svg className="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="4" width="22" height="30" rx="3" transform="rotate(-10 18 19)" fill="var(--accent-soft)" /><rect x="12" y="6" width="22" height="30" rx="3" fill="var(--accent)" /><path d="M23 13l1.6 4.4L29 19l-4.4 1.6L23 25l-1.6-4.4L17 19l4.4-1.6z" fill="var(--accent-ink)" /></svg>
-        <h1>Proxy Print</h1>
-        <p className="sub">Folhas de proxy em PDF, no seu idioma, com a arte que você escolher e verso alinhado.</p>
-      </header>
+      <Hero onTry={tryExample} />
+
 
       <section className={`s-list step${totalCards > 0 ? ' done' : ''}`}>
         <h2><span>1</span> Lista do deck</h2>
@@ -581,7 +597,7 @@ export default function App() {
           <p className="hint">Toque numa carta para escolher outra impressão.</p>
           <div className="cards">
             {cards.map((c, i) => (
-              <button key={i} className="card" onClick={() => setPicking(i)} aria-label={`Trocar arte de ${c.printing.printedName}`}>
+              <button key={i} className="card" onClick={() => c.printing.set !== SAMPLE_SET && setPicking(i)} aria-label={c.printing.set === SAMPLE_SET ? `${c.printing.printedName} (exemplo)` : `Trocar arte de ${c.printing.printedName}`}>
                 <img src={c.printing.faces[0]?.normal} alt="" loading="lazy" />
                 {c.entry.qty > 1 && <b className="qty">×{c.entry.qty}</b>}
                 {c.printing.faces.length > 1 && <img className="face2" src={c.printing.faces[1].normal} alt="" loading="lazy" title="Face 2" />}
