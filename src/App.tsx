@@ -517,7 +517,6 @@ export default function App() {
     <div className={ADS_SLOTS ? 'layout has-side' : 'layout'}>
     <main>
       <Hero onTry={tryExample} onVisible={setHeroVisible} lang={ui} onLang={changeUi} />
-      <AdSlot kind="below-hero" consent={adConsent} />
 
 
       <section className={`s-list step${totalCards > 0 ? ' done' : ''}`}>
