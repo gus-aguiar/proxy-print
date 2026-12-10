@@ -1,11 +1,20 @@
+import { useEffect, useRef } from 'react'
 import manifest from './lib/sample.manifest.json'
 
 const SHEET = [0, 1, 2, 3, 4, 5, 2, 0, 3].map((i) => manifest[i].id)
 
 /** Topo comercial: o que é, como fica a folha impressa e um deck de exemplo que roda sem rede. */
-export function Hero({ onTry }: { onTry: () => void }) {
+export function Hero({ onTry, onVisible }: { onTry: () => void; onVisible?: (v: boolean) => void }) {
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !onVisible || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => onVisible(e.isIntersecting), { threshold: 0 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [onVisible])
   return (
-    <section className="hero" aria-labelledby="hero-h">
+    <section ref={ref} className="hero" aria-labelledby="hero-h">
       <div className="hero-copy">
         <p className="hero-brand">
           <svg className="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="4" width="22" height="30" rx="3" transform="rotate(-10 18 19)" fill="var(--accent-soft)" /><rect x="12" y="6" width="22" height="30" rx="3" fill="var(--accent)" /><path d="M23 13l1.6 4.4L29 19l-4.4 1.6L23 25l-1.6-4.4L17 19l4.4-1.6z" fill="var(--accent-ink)" /></svg>

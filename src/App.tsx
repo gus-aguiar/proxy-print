@@ -285,6 +285,8 @@ export default function App() {
   useEffect(() => {
     if (howto) howtoRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [howto])
+  /** barra fixa só depois que o hero sai da tela (não compete com o CTA do hero) */
+  const [heroVisible, setHeroVisible] = useState(true)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<Progress | null>(null)
   const [status, setStatus] = useState('')
@@ -490,7 +492,7 @@ export default function App() {
 
   return (
     <main>
-      <Hero onTry={tryExample} />
+      <Hero onTry={tryExample} onVisible={setHeroVisible} />
 
 
       <section className={`s-list step${totalCards > 0 ? ' done' : ''}`}>
@@ -508,7 +510,12 @@ export default function App() {
 
       <section className="s-lang step done">
         <h2><span>2</span> Idioma</h2>
-        <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Idioma">
+        <select value={lang} onChange={(e) => {
+            const l = e.target.value
+            setLang(l)
+            // deck de exemplo não depende de idioma: continua pronto, sem ir ao Scryfall
+            if (cards.length && cards.every((c) => c.printing.set === SAMPLE_SET) && resolvedFor === `${lang}|${text}`) setResolvedFor(`${l}|${text}`)
+          }} aria-label="Idioma">
           {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
         </select>
         <p className="hint">Carta sem impressão nesse idioma sai em inglês.</p>
@@ -736,7 +743,7 @@ export default function App() {
         />
       )}
 
-      <div className="cta">
+      <div className={heroVisible ? 'cta at-rest' : 'cta'}>
         <ProgressBar p={progress} />
         {cards.length > 0 && !stale && !progress && (
           <dl className="summary" aria-label="Resumo do PDF">
@@ -747,7 +754,7 @@ export default function App() {
         )}
         <p className="print-warn">Imprima em <strong>Tamanho real / 100%</strong>, sem “Ajustar à página”.</p>
         {cards.length === 0 || stale ? (
-          <button className="primary" disabled={busy || totalCards === 0} onClick={search}>{busy ? 'Buscando…' : 'Buscar cartas'}</button>
+          <button className="primary" disabled={busy || totalCards === 0} onClick={search}>{busy ? 'Buscando…' : totalCards === 0 ? 'Cole uma lista para buscar' : 'Buscar cartas'}</button>
         ) : (
           <button className="primary" disabled={busy} onClick={download}>{busy ? 'Gerando…' : 'Baixar PDF'}</button>
         )}
