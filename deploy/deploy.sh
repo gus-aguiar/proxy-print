@@ -16,7 +16,12 @@ smoke() {
   for u in "$URL/health" "$URL/" https://srv995296.hstgr.cloud/api/health https://72-60-148-65.sslip.io/health https://lista.72-60-148-65.sslip.io/api/health https://mtg.72-60-148-65.sslip.io/api/health https://tarot.72-60-148-65.sslip.io/; do
     c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$u" || true); echo "$c $u"; [ "$c" = 200 ] || fail=1
   done
-  curl -fs --max-time 15 "$URL/" | grep -q 'Proxy Print' || { echo "FALHOU: home sem 'Proxy Print'" >&2; fail=1; }
+  # guarda a página antes do grep: com pipefail, `curl | grep -q` falha (SIGPIPE) quando o HTML é grande
+  local home; home=$(curl -fs --max-time 15 "$URL/" || true)
+  grep -q 'Proxy Print' <<<"$home" || { echo "FALHOU: home sem 'Proxy Print'" >&2; fail=1; }
+  for p in /sitemap.xml /robots.txt /imprimir-em-casa; do
+    c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$URL$p" || true); echo "$c $URL$p"; [ "$c" = 200 ] || fail=1
+  done
   return $fail
 }
 

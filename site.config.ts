@@ -8,5 +8,6 @@ export const DEFAULT_SITE_URL = 'https://proxy-print.72-60-148-65.sslip.io'
 export interface SiteRoute { path: string; title?: string; description?: string; faq?: boolean; bilingual: boolean }
 export const ROUTES: SiteRoute[] = [
   { path: '/', faq: true, bilingual: true },
+  { path: '/imprimir-em-casa', title: 'Imprimir proxies de Magic em casa: papel, corte, sleeve e duplex — Proxy Print', description: 'Gramatura de papel, impressão em 100%, estilete ou refiladora, sleeve com carta de fundo e frente e verso alinhado: guia prático para imprimir proxies em casa.', bilingual: false },
   { path: '/privacidade', title: 'Privacidade — Proxy Print', description: 'O que o Proxy Print guarda no seu navegador, o que vai para a Scryfall e como apagar.', bilingual: true },
 ]
