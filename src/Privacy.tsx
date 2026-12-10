@@ -1,3 +1,4 @@
+import { FullscreenButton } from './Fullscreen'
 import { useState } from 'react'
 import { setUiLang, uiLang, type UiLang } from './lib/i18n'
 import { loadConsent, saveConsent } from './lib/consent'
@@ -68,11 +69,11 @@ export function Privacy() {
     <main className="privacy">
       <nav className="privacy-nav">
         <a href="/">{T.back}</a>
-        <span className="lang-toggle">
+        <span className="top-tools"><FullscreenButton /><span className="lang-toggle">
           {(['pt', 'en'] as const).map((l) => (
             <button key={l} className={l === lang ? 'on' : ''} aria-pressed={l === lang} onClick={() => { setUiLang(l); setLang(l) }}>{l.toUpperCase()}</button>
           ))}
-        </span>
+        </span></span>
       </nav>
       <h1>{T.title}</h1>
       {T.sections.map(([h, ps]) => (

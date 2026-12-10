@@ -1,3 +1,4 @@
+import { FullscreenButton } from './Fullscreen'
 import { uiLang } from './lib/i18n'
 
 /** Guia "imprimir em casa" (só PT: conteúdo para busca em português). Sem links de afiliado. */
@@ -68,6 +69,7 @@ export function PrintAtHome() {
       <nav className="privacy-nav">
         <a href="/">{en ? '← Back to Proxy Print' : '← Voltar ao Proxy Print'}</a>
         {en && <span className="hint" lang="en">This guide is only in Portuguese.</span>}
+        <span className="top-tools"><FullscreenButton /></span>
       </nav>
       <h1>Imprimir proxies em casa</h1>
       <p className="guide-lead">Papel, impressora, corte, sleeve e frente e verso: o que funciona para imprimir proxies de Magic numa impressora comum e jogar com elas.</p>
