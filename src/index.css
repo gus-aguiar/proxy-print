@@ -486,3 +486,14 @@ main > .status { margin: -4px 0 12px; padding: 8px 12px; border-radius: 10px; ba
 .slot { container-type: inline-size; }
 .slot .playtest { font-size: 2.2cqw; writing-mode: vertical-rl; transform: rotate(180deg); }
 .card.skipped { opacity: .35; filter: grayscale(.8); }
+
+/* Apoiar: discreto, nunca bloqueia */
+.support-nudge { margin: 12px 0 0; font-size: .85rem; color: var(--mute); }
+.support-nudge a { color: var(--accent); font-weight: 600; }
+.support-lead { font-size: 1.02rem !important; max-width: 62ch; }
+.support-amounts { list-style: none; padding: 0 !important; display: flex !important; flex-wrap: wrap; gap: 8px !important; }
+.support-amounts li { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-weight: 700; }
+.support-pay { display: flex; flex-wrap: wrap; gap: 10px; }
+.support-btn { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--accent); color: var(--accent); font-weight: 700; text-decoration: none; }
+.support-btn:hover { background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+.support-wall { columns: 2; }

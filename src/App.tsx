@@ -19,6 +19,7 @@ import { SAMPLE_SET, sampleDeck } from './lib/sample'
 import { Hero } from './Hero'
 import { AdSlot } from './AdSlot'
 import { ADS_SLOTS } from './lib/ads'
+import { SUPPORT_ON } from './lib/support'
 import { ConsentBanner } from './ConsentBanner'
 import { loadConsent, saveConsent, type Consent } from './lib/consent'
 import { HowItWorks } from './HowItWorks'
@@ -811,6 +812,7 @@ export default function App() {
         <section className="howto" ref={howtoRef} aria-labelledby="howto-h">
           <h2 id="howto-h">{t('Como imprimir este PDF', 'How to print this PDF')}</h2>
           <ol>{howto.steps.map((t, i) => <li key={i}>{t}</li>)}</ol>
+          {SUPPORT_ON && <p className="support-nudge">{t('O app é grátis. Se te ajudou,', 'The app is free. If it helped,')} <a href="/apoiar">{t('apoie o projeto', 'support the project')}</a>.</p>}
           {howto.backs && (
             <p className="hint">
               Primeira vez nesta impressora? Teste com uma folha antes de gastar papel:{' '}
@@ -855,6 +857,7 @@ export default function App() {
         <nav className="footer-links" aria-label={t('Links do rodapé', 'Footer links')}>
           <a href="/imprimir-em-casa">{t('Imprimir em casa: papel, corte e sleeve', 'Printing at home (Portuguese)')}</a>
           <a href="/privacidade">{t('Privacidade', 'Privacy')}</a>
+          {SUPPORT_ON && <a href="/apoiar">{t('Apoiar (grátis para sempre)', 'Support (free forever)')}</a>}
         </nav>
         <p className="legal">Magic: The Gathering © Wizards of the Coast. {t('Não afiliado à Wizards of the Coast nem à Scryfall. Dados e imagens da', 'Not affiliated with Wizards of the Coast or Scryfall. Data and images from')} <a href="https://scryfall.com" target="_blank" rel="noreferrer">Scryfall</a>{t(', guardados em cache no seu navegador. As cartas do exemplo são fictícias.', ', cached in your browser. The sample cards are made up.')} <a href="/privacidade">{t('Privacidade', 'Privacy')}</a></p>
       </footer>
