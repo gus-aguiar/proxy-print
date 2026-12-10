@@ -5,7 +5,7 @@ import { fetchImages } from './lib/images'
 import { BACK_ORIENTS, LIMITS, PAPERS, clampMm, computeLayout, type FlipEdge, type Layout, type PaperId } from './lib/layout'
 import { fmtSeconds, friendlyError } from './lib/errors'
 import { parseDeckList } from './lib/parse'
-import { PLAYTEST, planPages, type BackOrder, type CutLines, type PlannedPage, type PrintItem } from './lib/plan'
+import { PLAYTEST, isBasicLand, planPages, type BackOrder, type CutLines, type PlannedPage, type PrintItem } from './lib/plan'
 import { LANGUAGES, ScryfallClient, listPrintings, resolveDeck, resolveExtras, type Printing, type ResolvedCard } from './lib/scryfall'
 import { Lightbox } from './Zoom'
 import { useHoverZoom } from './useHoverZoom'
@@ -298,9 +298,11 @@ export default function App() {
   }
   const [guidePage, setGuidePage] = useState(session.guidePage)
   const [playtest, setPlaytest] = useState(session.playtest)
+  const [skipBasics, setSkipBasics] = useState(session.skipBasics)
+  const [listPage, setListPage] = useState(session.listPage)
   useEffect(() => {
-    saveSession({ text, lang, margin, bleed, gap, cutLines, withBack, guidePage, playtest })
-  }, [text, lang, margin, bleed, gap, cutLines, withBack, guidePage, playtest])
+    saveSession({ text, lang, margin, bleed, gap, cutLines, withBack, guidePage, playtest, skipBasics, listPage })
+  }, [text, lang, margin, bleed, gap, cutLines, withBack, guidePage, playtest, skipBasics, listPage])
   /** passo a passo do PDF que acabou de ser baixado (some quando algo muda) */
   const [howto, setHowto] = useState<{ steps: string[]; backs: boolean; key: string } | null>(null)
   const howtoRef = useRef<HTMLElement>(null)
@@ -324,7 +326,11 @@ export default function App() {
     const inDeck = new Set(cards.map((c) => c.printing.name.toLowerCase()))
     return new Set(cards.flatMap((c) => c.extras ?? []).map((x) => x.name.toLowerCase()).filter((n) => !inDeck.has(n))).size
   }, [cards])
-  const printCards = useMemo(() => (withExtras && extras ? [...cards, ...extras] : cards), [cards, extras, withExtras])
+  const basicCount = useMemo(() => cards.filter((c) => isBasicLand(c.printing.name)).reduce((n, c) => n + c.entry.qty, 0), [cards])
+  const printCards = useMemo(() => {
+    const deck = skipBasics ? cards.filter((c) => !isBasicLand(c.printing.name)) : cards
+    return withExtras && extras ? [...deck, ...extras] : deck
+  }, [cards, extras, withExtras, skipBasics])
   const [notFound, setNotFound] = useState<string[]>([])
   const [resolvedFor, setResolvedFor] = useState('')
   const [picking, setPicking] = useState<number | null>(null)
@@ -462,7 +468,7 @@ export default function App() {
       // cópias: os buffers vão para o worker (transfer) e o cache precisa dos originais
       const images = faces.map((f) => ({ ...imgs.get(f.large)!, bytes: imgs.get(f.large)!.bytes.slice() }))
       const pdf = await runWorker(
-        { images, options: { paper, margin, bleed, gap, cutLines, playtest, back, flip, backOrder, items, guidePage: withBack && guidePage, scale, rotateArt, reverseFronts, reverseBacks } },
+        { images, options: { paper, margin, bleed, gap, cutLines, playtest, deckList: listPage ? printCards.map((c) => ({ qty: c.entry.qty, name: c.printing.printedName, alt: c.printing.name })) : undefined, back, flip, backOrder, items, guidePage: withBack && guidePage, scale, rotateArt, reverseFronts, reverseBacks } },
         (d, tot) => setProgress({ label: t('Montando o PDF', 'Building the PDF'), done: d, total: tot }),
       )
       const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }))
@@ -506,7 +512,7 @@ export default function App() {
   // páginas do manual antes das cartas (2 no intercalado, para não desalinhar o duplex)
   const guideOffset = withBack && guidePage ? (backOrder === 'interleaved' && pages.some((p) => p.side === 'back') ? 2 : 1) : 0
   // tudo o que muda o PDF: se mudar depois do download, o passo a passo deixa de valer
-  const pdfKey = JSON.stringify([resolvedFor, paper, margin, bleed, gap, cutLines, playtest, backMode, presetId, mineId, flip, backOrder, rotateArt, reverseFronts, reverseBacks, scale, guideOffset, items.length, pages.length])
+  const pdfKey = JSON.stringify([resolvedFor, paper, margin, bleed, gap, cutLines, playtest, skipBasics, listPage, backMode, presetId, mineId, flip, backOrder, rotateArt, reverseFronts, reverseBacks, scale, guideOffset, items.length, pages.length])
   const page = pages[Math.min(pageIdx, pages.length - 1)]
   const frontSheets = pages.filter((p) => p.side === 'front').length
   // cartas da página atual em tamanho grande (imagem 'large' da Scryfall; verso em alta)
@@ -596,6 +602,10 @@ export default function App() {
           <input type="checkbox" checked={playtest} onChange={(e) => setPlaytest(e.target.checked)} />
           <span>{t('Selo “PLAYTEST” discreto em cada carta', 'Small “PLAYTEST” mark on each card')}</span>
         </label>
+        <label className="check">
+          <input type="checkbox" checked={listPage} onChange={(e) => setListPage(e.target.checked)} />
+          <span>{t('Página final com a lista do deck, para conferir o corte', 'Last page with the deck list, to check after cutting')}</span>
+        </label>
         {prefsSaved && (
           <p className="saved" role="status">
             <span>{t('✓ Configuração salva desta impressora', '✓ Saved settings for this printer')}</span>{' '}
@@ -634,7 +644,7 @@ export default function App() {
           <p className="hint">{cards.some((c) => c.printing.set === SAMPLE_SET) ? t('Cartas fictícias de exemplo. Com a sua lista, toque numa carta para escolher outra impressão.', 'Made-up sample cards. With your own list, tap a card to pick another printing.') : t('Toque numa carta para escolher outra impressão.', 'Tap a card to pick another printing.')}</p>
           <div className="cards">
             {cards.map((c, i) => (
-              <button key={i} className="card" onClick={() => c.printing.set !== SAMPLE_SET && setPicking(i)} aria-label={c.printing.set === SAMPLE_SET ? `${c.printing.printedName} (exemplo)` : `Trocar arte de ${c.printing.printedName}`}>
+              <button key={i} className={skipBasics && isBasicLand(c.printing.name) ? "card skipped" : "card"} onClick={() => c.printing.set !== SAMPLE_SET && setPicking(i)} aria-label={c.printing.set === SAMPLE_SET ? `${c.printing.printedName} (exemplo)` : `Trocar arte de ${c.printing.printedName}`}>
                 <img src={c.printing.faces[0]?.normal} alt="" loading="lazy" />
                 {c.entry.qty > 1 && <b className="qty">×{c.entry.qty}</b>}
                 {c.printing.faces.length > 1 && <img className="face2" src={c.printing.faces[1].normal} alt="" loading="lazy" title={t('Face 2', 'Face 2')} />}
@@ -649,6 +659,12 @@ export default function App() {
               </div>
             ))}
           </div>
+          {basicCount > 0 && (
+            <label className="switch extras-switch">
+              <input type="checkbox" role="switch" checked={skipBasics} onChange={(e) => setSkipBasics(e.target.checked)} />
+              <span>{t('Pular terrenos básicos', 'Skip basic lands')} ({basicCount})</span>
+            </label>
+          )}
           {extraCount > 0 && (
             <label className="switch extras-switch">
               <input type="checkbox" role="switch" checked={withExtras} disabled={busy} onChange={(e) => void toggleExtras(e.target.checked)} />

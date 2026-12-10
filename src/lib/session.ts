@@ -14,9 +14,11 @@ export interface Session {
   guidePage: boolean
   /** selo 'PLAYTEST' discreto em cada carta (prévia e PDF) */
   playtest: boolean
+  skipBasics: boolean
+  listPage: boolean
 }
 
-export const DEFAULT_SESSION: Session = { text: '', lang: 'pt', margin: LIMITS.margin.def, bleed: LIMITS.bleed.def, gap: LIMITS.gap.def, cutLines: 'marks', withBack: false, guidePage: false, playtest: false }
+export const DEFAULT_SESSION: Session = { text: '', lang: 'pt', margin: LIMITS.margin.def, bleed: LIMITS.bleed.def, gap: LIMITS.gap.def, cutLines: 'marks', withBack: false, guidePage: false, playtest: false, skipBasics: false, listPage: false }
 const KEY = 'proxy-print:session:v1'
 const PICKS_KEY = 'proxy-print:picks:v1'
 const MAX_TEXT = 20_000
@@ -47,6 +49,8 @@ export function loadSession(langs: readonly string[], storage: Store | undefined
       withBack: o.withBack === true,
       guidePage: o.guidePage === true,
       playtest: o.playtest === true,
+      skipBasics: o.skipBasics === true,
+      listPage: o.listPage === true,
     }
   } catch {
     return DEFAULT_SESSION

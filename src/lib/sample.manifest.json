@@ -20,6 +20,11 @@
     "nameEn": "Whispering Grove"
   },
   {
+    "id": "floresta-basica",
+    "name": "Floresta",
+    "nameEn": "Forest"
+  },
+  {
     "id": "reliquia-solar",
     "name": "Relíquia Solar",
     "nameEn": "Solar Relic"

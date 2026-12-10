@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import manifest from './lib/sample.manifest.json'
 import { t, type UiLang } from './lib/i18n'
 
-const SHEET = [0, 1, 2, 3, 4, 5, 2, 0, 3].map((i) => manifest[i].id)
+const SHEET = [0, 1, 2, 3, 5, 6, 2, 0, 3].map((i) => manifest[i].id)
 
 /** Topo comercial: o que é, como fica a folha impressa e um deck de exemplo que roda sem rede. */
 export function Hero({ onTry, onVisible, lang, onLang }: { onTry: () => void; onVisible?: (v: boolean) => void; lang: UiLang; onLang: (l: UiLang) => void }) {
