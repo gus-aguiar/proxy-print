@@ -19,6 +19,8 @@ import { SAMPLE_SET, sampleDeck } from './lib/sample'
 import { Hero } from './Hero'
 import { AdSlot } from './AdSlot'
 import { ADS_SLOTS } from './lib/ads'
+import { ConsentBanner } from './ConsentBanner'
+import { loadConsent, saveConsent, type Consent } from './lib/consent'
 import { HowItWorks } from './HowItWorks'
 import { applyDocLang, setUiLang, t, uiLang, type UiLang } from './lib/i18n'
 import { DEFAULT_PREFS, clearPrefs, isDefault, loadPrefs, savePrefs, type PrintPrefs } from './lib/prefs'
@@ -305,8 +307,9 @@ export default function App() {
   }, [howto])
   /** barra fixa só depois que o hero sai da tela (não compete com o CTA do hero) */
   const [heroVisible, setHeroVisible] = useState(true)
-  // consentimento de anúncios (banner LGPD vem em PR próprio)
-  const adConsent = false
+  // consentimento LGPD: anúncio só carrega com ADS_ON e aceite
+  const [consent, setConsent] = useState<Consent>(() => loadConsent())
+  const adConsent = consent === 'accept'
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<Progress | null>(null)
   const [status, setStatus] = useState('')
@@ -828,10 +831,11 @@ export default function App() {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
           <p><strong>{t('Proxy não oficial, para uso pessoal.', 'Unofficial proxy, for personal use.')}</strong> {t('Serve para testar decks e jogar com os amigos. Não venda, não troque e não misture com cartas originais em eventos oficiais.', 'For testing decks and playing with friends. Do not sell, trade or mix them with real cards at official events.')}</p>
         </div>
-        <p className="legal">Magic: The Gathering © Wizards of the Coast. {t('Não afiliado à Wizards of the Coast nem à Scryfall. Dados e imagens da', 'Not affiliated with Wizards of the Coast or Scryfall. Data and images from')} <a href="https://scryfall.com" target="_blank" rel="noreferrer">Scryfall</a>{t(', guardados em cache no seu navegador. As cartas do exemplo são fictícias.', ', cached in your browser. The sample cards are made up.')}</p>
+        <p className="legal">Magic: The Gathering © Wizards of the Coast. {t('Não afiliado à Wizards of the Coast nem à Scryfall. Dados e imagens da', 'Not affiliated with Wizards of the Coast or Scryfall. Data and images from')} <a href="https://scryfall.com" target="_blank" rel="noreferrer">Scryfall</a>{t(', guardados em cache no seu navegador. As cartas do exemplo são fictícias.', ', cached in your browser. The sample cards are made up.')} <a href="/privacidade">{t('Privacidade', 'Privacy')}</a></p>
       </footer>
     </main>
     <AdSlot kind="side" consent={adConsent} />
+    {ADS_SLOTS && consent === null && <ConsentBanner onChoose={(v) => { saveConsent(v); setConsent(v) }} />}
     </div>
   )
 }
