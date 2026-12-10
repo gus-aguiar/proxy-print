@@ -287,12 +287,17 @@ h2, .howto h2, .summary dd, .primary { font-family: var(--display); }
 h2 { font-size: 1.12rem; font-weight: 650; letter-spacing: -0.015em; font-variation-settings: 'wdth' 92; }
 section.step { position: relative; padding: 18px 16px 16px; border-radius: 14px; }
 /* marcas de corte nos cantos: o motivo do app é uma folha pronta para cortar */
-section.step::before, section.step::after { content: ''; position: absolute; width: 12px; height: 12px; pointer-events: none; border: 0 solid var(--accent-soft); }
+/* marcas de corte reais: prolongam as bordas do card para fora, a 4 px do canto (pseudo cobre a borda externa + 10 px) */
+section.step::before { content: ''; position: absolute; inset: -11px; pointer-events: none; --m: var(--accent-soft);
+  background:
+    linear-gradient(var(--m), var(--m)) 0 10px / 6px 1px no-repeat, linear-gradient(var(--m), var(--m)) 10px 0 / 1px 6px no-repeat,
+    linear-gradient(var(--m), var(--m)) 100% 10px / 6px 1px no-repeat, linear-gradient(var(--m), var(--m)) calc(100% - 10px) 0 / 1px 6px no-repeat,
+    linear-gradient(var(--m), var(--m)) 0 calc(100% - 10px) / 6px 1px no-repeat, linear-gradient(var(--m), var(--m)) 10px 100% / 1px 6px no-repeat,
+    linear-gradient(var(--m), var(--m)) 100% calc(100% - 10px) / 6px 1px no-repeat, linear-gradient(var(--m), var(--m)) calc(100% - 10px) 100% / 1px 6px no-repeat; }
 section.step::before { top: -7px; left: -7px; border-top-width: 1.5px; border-left-width: 1.5px; }
-section.step::after { bottom: -7px; right: -7px; border-bottom-width: 1.5px; border-right-width: 1.5px; }
 h2 span { width: 32px; height: 32px; border-radius: 9px; font-family: var(--display); font-size: 1rem; font-weight: 700; background: var(--card); color: var(--accent); border: 1.5px solid var(--accent); font-variant-numeric: tabular-nums; transition: background .2s, color .2s; }
 section.step.done h2 span { background: linear-gradient(140deg, var(--accent-2), var(--accent)); color: var(--accent-ink); border-color: transparent; }
-section.step.done::before, section.step.done::after { border-color: var(--accent); }
+section.step.done::before { --m: var(--accent); }
 h2 small { font-family: system-ui, sans-serif; font-weight: 500; }
 .hint { line-height: 1.45; }
 
@@ -349,7 +354,7 @@ h2 small { font-family: system-ui, sans-serif; font-weight: 500; }
   main { padding-left: 12px; padding-right: 12px; }
   section.step { padding: 16px 12px 14px; }
   .backs { gap: 6px; }
-  .cards { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  .cards { grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); }
   .summary dd { font-size: 1.05rem; }
 }
 .primary:disabled { opacity: 1; background: var(--bg-2); color: var(--mute); box-shadow: none; border: 1px dashed var(--accent-soft); }
@@ -412,3 +417,7 @@ h2 small { font-family: system-ui, sans-serif; font-weight: 500; }
 .faq details { border-bottom: 1px solid var(--line); }
 .faq summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font-weight: 600; color: var(--ink); }
 .faq details p { margin: 0 0 14px; color: var(--mute); font-size: .92rem; line-height: 1.55; max-width: 68ch; }
+/* grade de artes ocupa a largura toda do card */
+.cards { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; max-height: none; overflow: visible; }
+@media (min-width: 720px) { .cards { grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 12px; } }
+.cards:has(> :nth-child(13)) { max-height: 64vh; overflow-y: auto; }
