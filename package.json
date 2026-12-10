@@ -12,7 +12,8 @@
     "typecheck": "tsc -b",
     "backs": "node scripts/render-backs.mjs",
     "bench": "vitest run --config vitest.bench.config.ts --silent=false",
-    "exemplo": "node scripts/sample-cards.mjs"
+    "exemplo": "node scripts/sample-cards.mjs",
+    "og": "node scripts/og-icons.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",

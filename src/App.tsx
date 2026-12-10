@@ -5,7 +5,7 @@ import { fetchImages } from './lib/images'
 import { BACK_ORIENTS, LIMITS, PAPERS, clampMm, computeLayout, type FlipEdge, type Layout, type PaperId } from './lib/layout'
 import { fmtSeconds, friendlyError } from './lib/errors'
 import { parseDeckList } from './lib/parse'
-import { DISCLAIMER, planPages, type BackOrder, type CutLines, type PlannedPage, type PrintItem } from './lib/plan'
+import { planPages, type BackOrder, type CutLines, type PlannedPage, type PrintItem } from './lib/plan'
 import { LANGUAGES, ScryfallClient, listPrintings, resolveDeck, resolveExtras, type Printing, type ResolvedCard } from './lib/scryfall'
 import { Lightbox } from './Zoom'
 import { useHoverZoom } from './useHoverZoom'
@@ -791,9 +791,12 @@ export default function App() {
         />
       )}
 
-      <footer>
-        <p>{DISCLAIMER}</p>
-        <p>Não afiliado à Wizards of the Coast nem à Scryfall. Dados e imagens da <a href="https://scryfall.com" target="_blank" rel="noreferrer">Scryfall</a>; respostas ficam em cache no seu navegador.</p>
+      <footer className="site-footer">
+        <div className="notice" role="note">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
+          <p><strong>Proxy não oficial, para uso pessoal.</strong> Serve para testar decks e jogar com os amigos. Não venda, não troque e não misture com cartas originais em eventos oficiais.</p>
+        </div>
+        <p className="legal">Magic: The Gathering © Wizards of the Coast. Não afiliado à Wizards of the Coast nem à Scryfall. Dados e imagens da <a href="https://scryfall.com" target="_blank" rel="noreferrer">Scryfall</a>, guardados em cache no seu navegador. As cartas do exemplo são fictícias.</p>
       </footer>
     </main>
   )
