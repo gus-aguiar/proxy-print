@@ -9,6 +9,16 @@ export function detectLang(stored: string | null, nav: readonly string[] | undef
 }
 
 function initial(): UiLang {
+  // ?lang=en / ?lang=pt (URL do hreflang) vale e fica lembrado
+  const q = new URLSearchParams(location.search).get('lang')
+  if (q === 'en' || q === 'pt') {
+    try {
+      localStorage.setItem(KEY, q)
+    } catch {
+      /* sem storage */
+    }
+    return q
+  }
   let stored: string | null = null
   try {
     stored = localStorage.getItem(KEY)

@@ -1,0 +1,12 @@
+/**
+ * URL pública do site: o ÚNICO lugar a trocar quando vier o domínio próprio.
+ * No build, a variável de ambiente SITE_URL tem prioridade (ex.: SITE_URL=https://proxyprint.com.br npm run build).
+ */
+export const DEFAULT_SITE_URL = 'https://proxy-print.72-60-148-65.sslip.io'
+
+/** Páginas públicas que entram no sitemap e ganham HTML próprio (canonical/hreflang certos sem depender de JS). */
+export interface SiteRoute { path: string; title?: string; description?: string; faq?: boolean; bilingual: boolean }
+export const ROUTES: SiteRoute[] = [
+  { path: '/', faq: true, bilingual: true },
+  { path: '/privacidade', title: 'Privacidade — Proxy Print', description: 'O que o Proxy Print guarda no seu navegador, o que vai para a Scryfall e como apagar.', bilingual: true },
+]
