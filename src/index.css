@@ -521,7 +521,7 @@ a.primary, a.primary:visited { color: #fff !important; background: linear-gradie
 .support-lead { color: var(--mute); line-height: 1.55; margin: 0 0 12px; }
 .support-back { color: var(--accent); font-weight: 600; font-size: .9rem; }
 .support-art { position: relative; justify-self: center; width: 180px; height: 190px; }
-.support-art img { position: absolute; width: 118px; aspect-ratio: 488 / 680; border-radius: 6px; box-shadow: 0 14px 30px -14px rgb(40 10 90 / .6); }
+.support-art img { position: absolute; width: 118px; height: auto; object-fit: cover; aspect-ratio: 488 / 680; border-radius: 6px; box-shadow: 0 14px 30px -14px rgb(40 10 90 / .6); }
 .support-art .b { left: 0; top: 14px; transform: rotate(-8deg); }
 .support-art .f { right: 0; top: 0; transform: rotate(5deg); }
 @media (min-width: 720px) { .support-intro { grid-template-columns: minmax(0, 1fr) 200px; } }

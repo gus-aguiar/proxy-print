@@ -48,8 +48,8 @@ export function Support() {
           <a className="support-back" href="/">{T.back}</a>
         </div>
         <div className="support-art" aria-hidden="true">
-          <img className="b" src="/backs/mandala-violeta.thumb.webp" alt="" />
-          <img className="f" src={`/exemplo/coruja-astral${lang === 'en' ? '.en' : ''}.thumb.webp`} alt="" />
+          <img className="b" src="/backs/mandala-violeta.thumb.webp" alt="" width={240} height={327} decoding="async" />
+          <img className="f" src={`/exemplo/coruja-astral${lang === 'en' ? '.en' : ''}.thumb.webp`} alt="" width={240} height={335} decoding="async" />
         </div>
       </section>
       <section className="step">
