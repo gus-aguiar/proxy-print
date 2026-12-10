@@ -40,8 +40,7 @@ export function Support() {
       <p className="support-lead">{T.lead}</p>
       <section>
         <h2>{T.amountsH}</h2>
-        <ul className="support-amounts">{AMOUNTS[lang].map((a) => <li key={a}>{a}</li>)}</ul>
-        <p className="hint">{T.amountsNote}</p>
+        <p>{lang === 'en' ? `Suggestion: ${AMOUNTS.en[0]}, ${AMOUNTS.en[1]} or ${AMOUNTS.en[2]}.` : `Sugestão: ${AMOUNTS.pt[0]}, ${AMOUNTS.pt[1]} ou ${AMOUNTS.pt[2]}.`} {T.amountsNote}</p>
       </section>
       <section>
         <h2>{T.useH}</h2>

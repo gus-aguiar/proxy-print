@@ -134,7 +134,7 @@ function PageView({ page, layout, faces, backUrl, bleed, big, zoom, playtest }: 
               <>
                 {bleed > 0 && <img src={src} alt="" loading="lazy" className="bleed" />}
                 <img src={src} alt="" loading="lazy" className="trim" style={{ left: pct(bleed, slot.w + 2 * bleed), top: pct(bleed, slot.h + 2 * bleed), width: pct(slot.w, slot.w + 2 * bleed), height: pct(slot.h, slot.h + 2 * bleed) }} />
-                {playtest && <span className="playtest" style={{ width: pct(PLAYTEST.h, slot.w + 2 * bleed), height: pct(PLAYTEST.w, slot.h + 2 * bleed), left: pct(bleed + PLAYTEST.left, slot.w + 2 * bleed), top: pct(bleed + (slot.h - PLAYTEST.w) / 2, slot.h + 2 * bleed) }}>PLAYTEST</span>}
+                {playtest && <span className="playtest" style={{ width: pct(PLAYTEST.w, slot.w + 2 * bleed), height: pct(PLAYTEST.h, slot.h + 2 * bleed), left: pct(bleed + (slot.w - PLAYTEST.w) / 2, slot.w + 2 * bleed), bottom: pct(bleed + PLAYTEST.bottom, slot.h + 2 * bleed) }}>PLAYTEST</span>}
               </>
             ))}
           </div>
