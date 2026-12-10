@@ -29,7 +29,7 @@ export function HowItWorks() {
         </ol>
       </section>
       <section className="faq" aria-labelledby="faq-h">
-        <h2 id="faq-h">{t('Perguntas frequentes', 'FAQ')}</h2>
+        <h2 id="faq-h">{t('Perguntas frequentes', 'Frequently asked questions')}</h2>
         {faq().map(([q, a]) => (
           <details key={q.slice(0, 24)}><summary>{q}</summary><p>{a}</p></details>
         ))}
