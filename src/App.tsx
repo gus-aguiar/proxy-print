@@ -17,6 +17,7 @@ import { addBack, idbBackStore, listBacks, removeBack, type MyBack } from './lib
 import { WIZARD_SHEET } from './lib/wizard'
 import { SAMPLE_SET, sampleDeck } from './lib/sample'
 import { Hero } from './Hero'
+import { HowItWorks } from './HowItWorks'
 import { DEFAULT_PREFS, clearPrefs, isDefault, loadPrefs, savePrefs, type PrintPrefs } from './lib/prefs'
 import type { WorkerIn, WorkerOut } from './pdf.worker'
 
@@ -797,6 +798,8 @@ export default function App() {
           }}
         />
       )}
+
+      <HowItWorks />
 
       <footer className="site-footer">
         <div className="notice" role="note">

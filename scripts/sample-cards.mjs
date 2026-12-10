@@ -18,15 +18,39 @@ function rnd(seed) { let a = seed >>> 0; return () => ((a = (a * 1664525 + 10139
 const starsIn = (seed, n, c) => { const r = rnd(seed); let o = ''; for (let k = 0; k < n; k++) o += `<circle cx="${(5 + r() * 53).toFixed(2)}" cy="${(14 + r() * 18).toFixed(2)}" r="${(0.08 + r() ** 3 * 0.35).toFixed(2)}" fill="${c}" opacity="${(0.4 + r() * 0.6).toFixed(2)}"/>`; return o }
 const hills = (y, c, amp, seed) => { const r = rnd(seed); let d = `M5 ${y}`; for (let x = 5; x <= 58; x += 5.3) d += ` Q${x + 2.6} ${y - amp * r()} ${x + 5.3} ${y - amp * 0.3 * r()}`; return `<path d="${d} V47.5 H5Z" fill="${c}"/>` }
 const SCENE = {
-  wing: (c) => `${starsIn(3, 40, '#fff')}<circle cx="46" cy="20" r="4" fill="#ffe6ff" opacity=".8"/>
-    ${hills(42, '#2a0f4d', 7, 1)}${hills(46, '#160828', 4, 2)}
-    <g transform="translate(31 30)"><path d="M0 0 Q-8 -10 -20 -6 Q-13 -4 -12 0 Q-7 -2 -5 3 Q-3 0 0 0Z" fill="#c07bff" stroke="#f3dcff" stroke-width=".4"/>
-    <path d="M0 0 Q8 -12 21 -8 Q14 -5 13 0 Q8 -2 6 3 Q3 0 0 0Z" fill="#9b4dff" stroke="#f3dcff" stroke-width=".4"/>
-    <path d="M-3 2 Q0 -3 3 2 Q4 7 0 11 Q-4 7 -3 2Z" fill="#5b2a9e" stroke="#f3dcff" stroke-width=".4"/>
-    <path d="M0 -3 l-1.4 -3 l1.4 1 l1.4 -1Z" fill="#f3dcff"/><path d="M0 11 Q3 14 7 13" fill="none" stroke="#5b2a9e" stroke-width="1"/></g>`,
-  moon: (c) => `${starsIn(5, 60, '#dff4ff')}<circle cx="44" cy="21" r="6" fill="#eaf7ff"/><circle cx="46.5" cy="19.5" r="5.2" fill="${c.a}" opacity=".85"/>
-    ${hills(44, '#0f2547', 5, 3)}<path d="M14 47.5 V30 M14 34 L9 38 M14 32 L19 35" stroke="#08162c" stroke-width="1.4" fill="none"/>
-    <g transform="translate(16 27)"><ellipse rx="3.4" ry="4.2" fill="#c9d9ee" stroke="#08162c" stroke-width=".3"/><circle cx="-1.3" cy="-1.2" r="1.1" fill="#ffd84a"/><circle cx="1.3" cy="-1.2" r="1.1" fill="#ffd84a"/><circle cx="-1.3" cy="-1.2" r=".45" fill="#08162c"/><circle cx="1.3" cy="-1.2" r=".45" fill="#08162c"/><path d="M-.5 0 L0 .9 L.5 0Z" fill="#c78a2a"/><path d="M-3 -3.6 L-2 -5 L-1 -3.8 M3 -3.6 L2 -5 L1 -3.8" stroke="#08162c" stroke-width=".35" fill="#c9d9ee"/></g>`,
+  wing: (c) => `${starsIn(3, 40, '#fff')}<circle cx="49" cy="19" r="3.4" fill="#ffe6ff" opacity=".85"/>
+    ${hills(43, '#2a0f4d', 6, 1)}
+    <defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c58cff"/><stop offset="1" stop-color="#5b2a9e"/></linearGradient></defs>
+    <path d="M24 33 Q14 36 11 31 Q8 26 13 25 Q11 28 14 30 Q18 32 24 30Z" fill="url(#dg)" stroke="#f3dcff" stroke-width=".3"/>
+    <path d="M11.2 25.4 l-2.2 -1.6 l2.6 -.4Z" fill="#f3dcff"/>
+    <path d="M26 29 Q22 14 34 15 Q30 18 33 21 Q36 19 40 21 Q36 23 37 26 Q33 26 31 30Z" fill="#9b4dff" stroke="#f3dcff" stroke-width=".35" opacity=".95"/>
+    <path d="M26.5 28.5 L33.5 16 M28.5 29 L37 22 M30 29.5 L36.5 26" stroke="#f3dcff" stroke-width=".25" opacity=".7"/>
+    <ellipse cx="29" cy="33" rx="8" ry="4.6" fill="url(#dg)" stroke="#f3dcff" stroke-width=".35"/>
+    <path d="M33 31 Q38 30 39 25 Q40 21 43 20 L45 21.5 Q42 23 42 26 Q41 32 35 35Z" fill="url(#dg)" stroke="#f3dcff" stroke-width=".35"/>
+    <path d="M42.5 19.2 Q46 18 49.5 20 L48.5 21.6 Q46 21.4 44.6 22.4Z" fill="#b479ff" stroke="#f3dcff" stroke-width=".35"/>
+    <path d="M43.2 19.4 L41.2 15.6 L44.4 18.8 M44.6 19 L44 15.2 L45.6 18.8" fill="#f3dcff" stroke="#f3dcff" stroke-width=".3" stroke-linejoin="round"/>
+    <circle cx="46.2" cy="19.8" r=".45" fill="#ffd84a"/>
+    <path d="M23 35 Q22 38 23 41 h3 l-.6 -.8 Q25 38 27 36Z M30 36.5 Q31 39 30.5 41.6 h3 l-.6 -.8 Q32.8 39 33.5 36Z M34.5 34 Q36.5 37 36.4 40.6 h2.8 l-.6 -.8 Q38.6 37 37 33Z" fill="#6a33b0" stroke="#f3dcff" stroke-width=".3"/>
+    <path d="M24 35.5 Q29 37.6 35 35" fill="none" stroke="#f3dcff" stroke-width=".25" opacity=".6"/>
+    ${hills(47, '#160828', 3, 2)}`,
+  moon: (c) => `${starsIn(5, 60, '#dff4ff')}<circle cx="46" cy="20" r="5.5" fill="#eaf7ff"/><circle cx="48.3" cy="18.6" r="4.8" fill="${c.a}" opacity=".85"/>
+    ${hills(45, '#0f2547', 4, 3)}
+    <defs><radialGradient id="og" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#e3d2b4"/><stop offset=".6" stop-color="#a7865c"/><stop offset="1" stop-color="#5c4128"/></radialGradient></defs>
+    <path d="M5 38.6 Q20 36.4 40 37.6 Q46 38 50 36" fill="none" stroke="#2b1a0e" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M38 37.6 q4 -3 7 -2.4" fill="none" stroke="#2b1a0e" stroke-width=".8"/><ellipse cx="45.6" cy="34.8" rx="1.8" ry=".8" fill="#2f6b3a" transform="rotate(-20 45.6 34.8)"/>
+    <g transform="translate(24 28)">
+      <ellipse cx="0" cy="2.5" rx="7" ry="8.2" fill="url(#og)" stroke="#3a2614" stroke-width=".35"/>
+      <path d="M-6.4 -.5 Q-9 5 -5 10 Q-4 4 -6.4 -.5Z M6.4 -.5 Q9 5 5 10 Q4 4 6.4 -.5Z" fill="#7a5a36" stroke="#3a2614" stroke-width=".3"/>
+      <ellipse cx="0" cy="5" rx="4.2" ry="4.6" fill="#f1e4cb"/>
+      ${[[-2, 3], [0, 3], [2, 3], [-1, 5], [1, 5], [-2, 7], [0, 7], [2, 7]].map(([x, y]) => `<path d="M${x - .7} ${y} q.7 .9 1.4 0" fill="none" stroke="#8a6a44" stroke-width=".3"/>`).join('')}
+      <path d="M-6 -4.5 Q0 -2 6 -4.5 Q6.5 -9 4.5 -10.5 L3.4 -8.4 Q0 -9.4 -3.4 -8.4 L-4.5 -10.5 Q-6.5 -9 -6 -4.5Z" fill="url(#og)" stroke="#3a2614" stroke-width=".35"/>
+      <circle cx="-2.4" cy="-5.6" r="2.3" fill="#f6ecd8"/><circle cx="2.4" cy="-5.6" r="2.3" fill="#f6ecd8"/>
+      <circle cx="-2.4" cy="-5.6" r="1.4" fill="#ffc83a"/><circle cx="2.4" cy="-5.6" r="1.4" fill="#ffc83a"/>
+      <circle cx="-2.4" cy="-5.6" r=".7" fill="#120b1f"/><circle cx="2.4" cy="-5.6" r=".7" fill="#120b1f"/>
+      <circle cx="-2" cy="-6" r=".25" fill="#fff"/><circle cx="2.8" cy="-6" r=".25" fill="#fff"/>
+      <path d="M-.6 -4.4 L0 -2.8 L.6 -4.4Z" fill="#c78a2a"/>
+      <path d="M-2.6 10.2 l-.6 .8 M-2 10.4 v.9 M-1.4 10.2 l.6 .8 M1.4 10.2 l-.6 .8 M2 10.4 v.9 M2.6 10.2 l.6 .8" stroke="#3a2614" stroke-width=".35" stroke-linecap="round"/>
+    </g>`,
   bolt: (c) => `<rect x="5" y="13.5" width="53" height="34" fill="#3a0c14" opacity=".55"/>
     ${[0, 1, 2].map((i) => `<ellipse cx="${18 + i * 13}" cy="${17 + (i % 2) * 2}" rx="11" ry="4" fill="#5a1a24" opacity=".9"/>`).join('')}
     <path d="M33 16 L27 28 L31 28 L26 40 L37 25 L33 25 L37 16Z" fill="#fff3c4" stroke="#ffb36b" stroke-width=".8"/>

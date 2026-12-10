@@ -393,3 +393,22 @@ h2 small { font-family: system-ui, sans-serif; font-weight: 500; }
 .cta.at-rest { box-shadow: none; background: transparent; }
 .print-warn { display: block; width: fit-content; max-width: 100%; margin: 0 auto 8px; padding: 6px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
 .primary:disabled { background: var(--line); color: var(--mute); border: 0; box-shadow: none; cursor: not-allowed; }
+
+/* Como funciona + FAQ */
+.how, .faq { grid-column: 1 / -1; margin-top: 28px; }
+.how h2, .faq h2 { font-size: 1.3rem; margin-bottom: 14px; }
+.how-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.how-steps li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: center; }
+.how-steps b { display: flex; align-items: center; gap: 8px; font-size: 1rem; }
+.how-steps b span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--accent); color: var(--accent-ink); font-size: .8rem; }
+.how-steps p { margin: 4px 0 0; color: var(--mute); font-size: .9rem; line-height: 1.45; }
+.how-art { width: 64px; height: 64px; }
+.how-art .p { fill: var(--field); stroke: var(--ink); stroke-width: 1.5; }
+.how-art .a { fill: var(--accent); }
+.how-art .s { fill: var(--accent-ink); }
+.how-art .l { stroke: var(--accent); stroke-width: 2; stroke-linecap: round; fill: none; }
+.how-art .c { stroke: var(--mute); stroke-width: 1; stroke-dasharray: 2 2; fill: none; }
+@media (min-width: 720px) { .how-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } .how-steps li { grid-template-columns: 1fr; justify-items: start; } }
+.faq details { border-bottom: 1px solid var(--line); }
+.faq summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font-weight: 600; color: var(--ink); }
+.faq details p { margin: 0 0 14px; color: var(--mute); font-size: .92rem; line-height: 1.55; max-width: 68ch; }
