@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { backRotates, type FlipEdge } from './layout'
 
 /**
@@ -29,6 +30,15 @@ export function wizardResult(a: WizardAnswers): WizardResult {
 
 /** Frases curtas, sem jargão, para mostrar o que o assistente configurou. */
 export function wizardSummary(r: WizardResult): string[] {
-  const where = { none: 'Versos no mesmo lugar da frente (Sem espelhar).', long: 'Versos trocados de lado, da direita para a esquerda (Espelhar pela borda longa).', short: 'Versos trocados de cima para baixo (Espelhar pela borda curta).', rot180: 'Página do verso de cabeça para baixo (Girar 180°).' }[r.flip]
-  return [where, r.rotateArt ? 'Arte do verso girada (ficava de cabeça para baixo).' : 'Arte do verso em pé.', r.reverseBacks ? 'Versos em ordem invertida (sua impressora começa pela última página).' : 'Versos na ordem normal.']
+  const where = {
+    none: t('Versos no mesmo lugar da frente (Sem espelhar).', 'Backs in the same place as the fronts (No flip).'),
+    long: t('Versos trocados de lado, da direita para a esquerda (Espelhar pela borda longa).', 'Backs swapped left to right (Flip on long edge).'),
+    short: t('Versos trocados de cima para baixo (Espelhar pela borda curta).', 'Backs swapped top to bottom (Flip on short edge).'),
+    rot180: t('Página do verso de cabeça para baixo (Girar 180°).', 'Back page upside down (Rotate 180°).'),
+  }[r.flip]
+  return [
+    where,
+    r.rotateArt ? t('Arte do verso girada (ficava de cabeça para baixo).', 'Back art rotated (it was upside down).') : t('Arte do verso em pé.', 'Back art upright.'),
+    r.reverseBacks ? t('Versos em ordem invertida (sua impressora começa pela última página).', 'Backs in reverse order (your printer starts from the last page).') : t('Versos na ordem normal.', 'Backs in normal order.'),
+  ]
 }

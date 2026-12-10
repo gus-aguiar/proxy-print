@@ -1,3 +1,4 @@
+import { t } from './i18n'
 /** Versos enviados pela pessoa, guardados no navegador (IndexedDB) para reusar. */
 export interface MyBack {
   id: string
@@ -95,10 +96,10 @@ export async function listBacks(store: BackStore): Promise<MyBack[]> {
 
 /** Valida e guarda. Erros em linguagem simples para mostrar na tela. */
 export async function addBack(store: BackStore, img: { bytes: Uint8Array; mime: string; name: string }, now = Date.now()): Promise<MyBack> {
-  if (img.mime !== 'image/png' && img.mime !== 'image/jpeg') throw new Error('Use uma imagem PNG ou JPEG.')
-  if (img.bytes.byteLength > MAX_BYTES) throw new Error('Imagem grande demais (máximo 15 MB).')
+  if (img.mime !== 'image/png' && img.mime !== 'image/jpeg') throw new Error(t('Use uma imagem PNG ou JPEG.', 'Use a PNG or JPEG image.'))
+  if (img.bytes.byteLength > MAX_BYTES) throw new Error(t('Imagem grande demais (máximo 15 MB).', 'Image too large (15 MB max).'))
   const list = await listBacks(store)
-  if (list.length >= MAX_BACKS) throw new Error(`Você já tem ${MAX_BACKS} versos guardados. Apague um para guardar outro.`)
+  if (list.length >= MAX_BACKS) throw new Error(t(`Você já tem ${MAX_BACKS} versos guardados. Apague um para guardar outro.`, `You already have ${MAX_BACKS} saved backs. Delete one to save another.`))
   const name = img.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 40) || 'Meu verso'
   const b: MyBack = { id: newId(), name, bytes: img.bytes, mime: img.mime, createdAt: now }
   await store.put(b)

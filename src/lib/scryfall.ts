@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import type { KV } from './cache'
 import { memoryKV } from './cache'
 import type { DeckEntry } from './parse'
@@ -146,12 +147,12 @@ export class ScryfallClient {
           await this.deps.sleep((Number.isFinite(ra) && ra > 0 ? ra : 10) * 1000)
           continue
         }
-        if (res.status === 429) throw new Error('A Scryfall pediu para esperar um pouco (limite de uso). Tente de novo em 1 minuto.')
+        if (res.status === 429) throw new Error(t('A Scryfall pediu para esperar um pouco (limite de uso). Tente de novo em 1 minuto.', 'Scryfall asked us to wait a bit (rate limit). Try again in 1 minute.'))
         if (res.status === 404) {
           await this.deps.cache.set(key, { t: this.deps.now(), v: null })
           return null
         }
-        if (!res.ok) throw new Error(`Scryfall respondeu ${res.status}`)
+        if (!res.ok) throw new Error(t(`Scryfall respondeu ${res.status}`, `Scryfall answered ${res.status}`))
         const json = (await res.json()) as T
         await this.deps.cache.set(key, { t: this.deps.now(), v: json })
         return json
