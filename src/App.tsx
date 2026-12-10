@@ -617,7 +617,7 @@ export default function App() {
                 <img src={c.printing.faces[0]?.normal} alt="" loading="lazy" />
                 {c.entry.qty > 1 && <b className="qty">×{c.entry.qty}</b>}
                 {c.printing.faces.length > 1 && <img className="face2" src={c.printing.faces[1].normal} alt="" loading="lazy" title={t('Face 2', 'Face 2')} />}
-                <span>{c.printing.set.toUpperCase()}</span>
+                <span>{c.printing.set === SAMPLE_SET ? t('EXEMPLO', 'SAMPLE') : c.printing.set.toUpperCase()}</span>
               </button>
             ))}
             {withExtras && extras?.map((c) => (
