@@ -11,5 +11,8 @@ export default defineConfig(({ command }) => ({
     __ADS_ON__: JSON.stringify(process.env.ADS_ON === 'true'),
     __ADS_PREVIEW__: JSON.stringify(process.env.ADS_PREVIEW === 'true' || command === 'serve'),
     __ADS_CLIENT__: JSON.stringify(process.env.ADS_CLIENT ?? ''),
+    // Apoio voluntário: links de pagamento (vazios = botões escondidos). Ver src/lib/support.ts.
+    __PIX_LINK__: JSON.stringify(process.env.PIX_LINK ?? ''),
+    __KOFI_LINK__: JSON.stringify(process.env.KOFI_LINK ?? ''),
   },
 }))
