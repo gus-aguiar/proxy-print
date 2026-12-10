@@ -378,3 +378,11 @@ h2 small { font-family: system-ui, sans-serif; font-weight: 500; }
 @media (min-width: 720px) {
   .hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; column-gap: 28px; }
 }
+
+/* Rodapé: aviso não oficial */
+.site-footer { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
+.site-footer .notice { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 8%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+.site-footer .notice svg { width: 26px; height: 26px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.site-footer .notice p { margin: 0; color: var(--ink); font-size: .88rem; line-height: 1.5; }
+.site-footer .notice strong { display: block; margin-bottom: 2px; }
+.site-footer .legal { margin: 0; font-size: .78rem; line-height: 1.5; color: var(--mute); }
