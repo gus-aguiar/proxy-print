@@ -594,7 +594,7 @@ export default function App() {
       {cards.length > 0 && (
         <section className={`s-cards step${stale ? '' : ' done'}`}>
           <h2><span>4</span> Artes <small>{stale && '· lista ou idioma mudou, busque de novo'}</small></h2>
-          <p className="hint">Toque numa carta para escolher outra impressão.</p>
+          <p className="hint">{cards.some((c) => c.printing.set === SAMPLE_SET) ? "Cartas fictícias de exemplo. Com a sua lista, toque numa carta para escolher outra impressão." : "Toque numa carta para escolher outra impressão."}</p>
           <div className="cards">
             {cards.map((c, i) => (
               <button key={i} className="card" onClick={() => c.printing.set !== SAMPLE_SET && setPicking(i)} aria-label={c.printing.set === SAMPLE_SET ? `${c.printing.printedName} (exemplo)` : `Trocar arte de ${c.printing.printedName}`}>
