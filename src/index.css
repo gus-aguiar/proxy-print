@@ -425,7 +425,7 @@ h2 small { font-family: system-ui, sans-serif; font-weight: 500; }
 .top-tools { position: absolute; top: 14px; right: 14px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; }
 .top-tools .lang-toggle { position: static; }
 .privacy-nav .top-tools, .support .page-head .top-tools { position: static; margin-left: auto; }
-.fs-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 999px; border: 1px solid var(--line); background: var(--field); color: var(--mute); cursor: pointer; }
+.fs-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 1px solid var(--line); background: var(--field); color: var(--mute); cursor: pointer; }
 .fs-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .fs-btn:hover, .fs-btn[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); }
 .fs-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
