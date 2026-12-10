@@ -39,7 +39,7 @@ export function Hero({ onTry, onVisible, lang, onLang }: { onTry: () => void; on
       <div className="hero-mock" aria-hidden="true">
         <div className="sheet back-sheet" />
         <div className="sheet">
-          {SHEET.map((id, i) => <img key={i} src={`/exemplo/${id}.thumb.webp`} alt="" />)}
+          {SHEET.map((id, i) => <img key={i} src={`/exemplo/${id}${lang === 'en' ? '.en' : ''}.thumb.webp`} alt="" />)}
           <i className="cut v1" /><i className="cut v2" /><i className="cut h1" /><i className="cut h2" />
         </div>
         <span className="sheet-tag">{t('folha A4 · 9 cartas', 'A4 sheet · 9 cards')}</span>

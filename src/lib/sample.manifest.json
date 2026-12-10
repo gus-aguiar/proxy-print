@@ -1,26 +1,32 @@
 [
   {
     "id": "dragao-ametista",
-    "name": "Dragão de Ametista"
+    "name": "Dragão de Ametista",
+    "nameEn": "Amethyst Dragon"
   },
   {
     "id": "coruja-astral",
-    "name": "Coruja Astral"
+    "name": "Coruja Astral",
+    "nameEn": "Astral Owl"
   },
   {
     "id": "faisca-arcana",
-    "name": "Faísca Arcana"
+    "name": "Faísca Arcana",
+    "nameEn": "Arcane Spark"
   },
   {
     "id": "bosque-sussurrante",
-    "name": "Bosque Sussurrante"
+    "name": "Bosque Sussurrante",
+    "nameEn": "Whispering Grove"
   },
   {
     "id": "reliquia-solar",
-    "name": "Relíquia Solar"
+    "name": "Relíquia Solar",
+    "nameEn": "Solar Relic"
   },
   {
     "id": "eco-do-vazio",
-    "name": "Eco do Vazio"
+    "name": "Eco do Vazio",
+    "nameEn": "Echo of the Void"
   }
 ]

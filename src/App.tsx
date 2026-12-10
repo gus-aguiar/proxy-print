@@ -181,7 +181,14 @@ const backLabel = (l: string) => t(l, BACK_EN[l] ?? l)
 export default function App() {
   const [ui, setUi] = useState<UiLang>(uiLang)
   useEffect(() => applyDocLang(), [])
-  const changeUi = (l: UiLang) => { setUiLang(l); setUi(l); setStatus('') }
+  const changeUi = (l: UiLang) => {
+    setUiLang(l); setUi(l); setStatus('')
+    // deck de exemplo carregado: troca para as cartas no novo idioma
+    if (cards.length && cards.every((c) => c.printing.set === SAMPLE_SET) && resolvedFor === `${lang}|${text}`) {
+      const d = sampleDeck(lang)
+      setText(d.text); setCards(d.cards); setResolvedFor(`${lang}|${d.text}`)
+    }
+  }
   // lista e opções da última visita (só neste navegador)
   const [session] = useState(() => loadSession(LANGUAGES.map((l) => l.code)))
   const [text, setText] = useState(session.text)
@@ -743,6 +750,8 @@ export default function App() {
         </section>
       )}
 
+      {!progress && status && <p className="status" aria-live="polite">{status}</p>}
+
       {withBack && guideOpen && (
         <DuplexGuide
           flip={flip} setFlip={setFlip} order={backOrder} rotateArt={rotateArt}
@@ -768,7 +777,6 @@ export default function App() {
           <button className="primary" disabled={busy} onClick={download}>{busy ? t('Gerando…', 'Generating…') : t('Baixar PDF', 'Download PDF')}</button>
         )}
       </div>
-      {!progress && status && <p className="status" aria-live="polite">{status}</p>}
       {howto && howto.key === pdfKey && !busy && (
         <section className="howto" ref={howtoRef} aria-labelledby="howto-h">
           <h2 id="howto-h">{t('Como imprimir este PDF', 'How to print this PDF')}</h2>
