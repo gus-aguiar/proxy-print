@@ -421,3 +421,8 @@ h2 small { font-family: system-ui, sans-serif; font-weight: 500; }
 .cards { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; max-height: none; overflow: visible; }
 @media (min-width: 720px) { .cards { grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 12px; } }
 .cards:has(> :nth-child(13)) { max-height: 64vh; overflow-y: auto; }
+/* alternância PT/EN no topo */
+.lang-toggle { position: absolute; top: 14px; right: 14px; z-index: 2; display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--field); border: 1px solid var(--line); }
+.lang-toggle button { min-width: 44px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--mute); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.lang-toggle button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
+.hero { position: relative; }

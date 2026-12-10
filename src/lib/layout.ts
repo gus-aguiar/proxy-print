@@ -1,3 +1,4 @@
+import { t } from './i18n'
 export const MM = 72 / 25.4 // PDF points per millimetre
 
 export const PAPERS = {
@@ -63,7 +64,7 @@ export function computeLayout(o: LayoutOptions): Layout {
   const fit = (avail: number, cell: number) => Math.max(0, Math.floor((avail + o.gap) / (cell + o.gap) + 1e-9))
   const cols = fit(pageW - 2 * o.margin, cellW)
   const rows = fit(pageH - 2 * o.margin, cellH)
-  if (cols < 1 || rows < 1) throw new Error('Margens/sangria grandes demais: nenhuma carta cabe na página.')
+  if (cols < 1 || rows < 1) throw new Error(t('Margens/sangria grandes demais: nenhuma carta cabe na página.', 'Margins/bleed too large: no card fits on the page.'))
   const gridW = cols * cellW + (cols - 1) * o.gap
   const gridH = rows * cellH + (rows - 1) * o.gap
   const x0 = (pageW - gridW) / 2
