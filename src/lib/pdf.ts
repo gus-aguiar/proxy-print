@@ -108,12 +108,12 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (do
         if (o.bleed > 0) page.drawImage(img, { x: bx, y: by, width: bw, height: bh })
         page.drawImage(img, box)
         if (bold) {
-          // selo discreto: vertical na borda esquerda (gira 90°), pílula clara semitransparente
+          // selo: faixa translúcida centrada na parte baixa da caixa de texto (gira junto com a carta)
           const w = pt(PLAYTEST.w), h = pt(PLAYTEST.h)
-          const x = box.x + pt(PLAYTEST.left) + h, y = box.y + (box.height - w) / 2
-          page.drawRectangle({ x, y, width: w, height: h, rotate: degrees(90), color: rgb(1, 1, 1), opacity: 0.8, borderColor: rgb(0.25, 0.15, 0.45), borderWidth: 0.3, borderOpacity: 0.6 })
-          const size = 4.2, tw = bold.widthOfTextAtSize(PLAYTEST.label, size)
-          page.drawText(PLAYTEST.label, { x: x - (h - size * 0.72) / 2, y: y + (w - tw) / 2, size, font: bold, rotate: degrees(90), color: rgb(0.25, 0.15, 0.45) })
+          const x = box.x + (box.width - w) / 2, y = box.y + pt(PLAYTEST.bottom)
+          page.drawRectangle({ x, y, width: w, height: h, color: rgb(0.29, 0.13, 0.6), opacity: 0.72 })
+          const size = 7, tw = bold.widthOfTextAtSize(PLAYTEST.label, size)
+          page.drawText(PLAYTEST.label, { x: x + (w - tw) / 2, y: y + (h - size * 0.72) / 2, size, font: bold, color: rgb(1, 1, 1), opacity: 0.95 })
         }
       } else if (backImg) {
         // arte pronta (69x94 mm) centralizada; upload em "cover" (sem distorcer). Recorte na sangria.

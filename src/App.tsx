@@ -17,6 +17,7 @@ import { addBack, idbBackStore, listBacks, removeBack, type MyBack } from './lib
 import { WIZARD_SHEET } from './lib/wizard'
 import { SAMPLE_SET, sampleDeck } from './lib/sample'
 import { Hero } from './Hero'
+import { SiteFooter } from './SiteFooter'
 import { AdSlot } from './AdSlot'
 import { ADS_SLOTS } from './lib/ads'
 import { SUPPORT_ON } from './lib/support'
@@ -134,7 +135,7 @@ function PageView({ page, layout, faces, backUrl, bleed, big, zoom, playtest }: 
               <>
                 {bleed > 0 && <img src={src} alt="" loading="lazy" className="bleed" />}
                 <img src={src} alt="" loading="lazy" className="trim" style={{ left: pct(bleed, slot.w + 2 * bleed), top: pct(bleed, slot.h + 2 * bleed), width: pct(slot.w, slot.w + 2 * bleed), height: pct(slot.h, slot.h + 2 * bleed) }} />
-                {playtest && <span className="playtest" style={{ width: pct(PLAYTEST.h, slot.w + 2 * bleed), height: pct(PLAYTEST.w, slot.h + 2 * bleed), left: pct(bleed + PLAYTEST.left, slot.w + 2 * bleed), top: pct(bleed + (slot.h - PLAYTEST.w) / 2, slot.h + 2 * bleed) }}>PLAYTEST</span>}
+                {playtest && <span className="playtest" style={{ width: pct(PLAYTEST.w, slot.w + 2 * bleed), height: pct(PLAYTEST.h, slot.h + 2 * bleed), left: pct(bleed + (slot.w - PLAYTEST.w) / 2, slot.w + 2 * bleed), bottom: pct(bleed + PLAYTEST.bottom, slot.h + 2 * bleed) }}>PLAYTEST</span>}
               </>
             ))}
           </div>
@@ -849,20 +850,9 @@ export default function App() {
 
       <HowItWorks />
 
-      <footer className="site-footer">
-        <div className="notice" role="note">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
-          <p><strong>{t('Proxy não oficial, para uso pessoal.', 'Unofficial proxy, for personal use.')}</strong> {t('Serve para testar decks e jogar com os amigos. Não venda, não troque e não misture com cartas originais em eventos oficiais.', 'For testing decks and playing with friends. Do not sell, trade or mix them with real cards at official events.')}</p>
-        </div>
-        <nav className="footer-links" aria-label={t('Links do rodapé', 'Footer links')}>
-          <a href="/imprimir-em-casa">{t('Imprimir em casa: papel, corte e sleeve', 'Printing at home (Portuguese)')}</a>
-          <a href="/privacidade">{t('Privacidade', 'Privacy')}</a>
-          {SUPPORT_ON && <a href="/apoiar" target="_blank" rel="noopener noreferrer">{t('Apoiar (grátis para sempre)', 'Support (free forever)')}</a>}
-        </nav>
-        <p className="legal">Magic: The Gathering © Wizards of the Coast. {t('Não afiliado à Wizards of the Coast nem à Scryfall. Dados e imagens da', 'Not affiliated with Wizards of the Coast or Scryfall. Data and images from')} <a href="https://scryfall.com" target="_blank" rel="noreferrer">Scryfall</a>{t(', guardados em cache no seu navegador. As cartas do exemplo são fictícias.', ', cached in your browser. The sample cards are made up.')} <a href="/privacidade">{t('Privacidade', 'Privacy')}</a></p>
-      </footer>
+      <SiteFooter />
     </main>
-    <AdSlot kind="side" consent={adConsent} />
+    {ADS_SLOTS && <AdSlot kind="side" consent={adConsent} />}
     {ADS_SLOTS && consent === null && <ConsentBanner onChoose={(v) => { saveConsent(v); setConsent(v) }} />}
     </div>
   )

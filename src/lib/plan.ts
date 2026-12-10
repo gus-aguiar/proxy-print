@@ -115,8 +115,8 @@ export function sideSpace(layout: Layout, bleed: number): number {
   return Math.min(...layout.slots.map((s) => s.x)) - bleed
 }
 
-/** Selo de playtest, em mm: vertical na borda esquerda, no meio da altura (não cobre nome, arte, texto nem crédito do artista). */
-export const PLAYTEST = { label: 'PLAYTEST', w: 13, h: 2.2, left: 0.35 }
+/** Selo de playtest, em mm: faixa horizontal na parte baixa da caixa de texto (63x88), translúcida, sem tocar arte nem crédito. */
+export const PLAYTEST = { label: 'PLAYTEST', w: 34, h: 4, bottom: 13 }
 
 /** Terrenos básicos (nome em inglês da Scryfall), para 'pular terrenos básicos'. */
 const BASICS = new Set(['plains', 'island', 'swamp', 'mountain', 'forest', 'wastes'])

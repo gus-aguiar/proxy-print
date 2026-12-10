@@ -482,18 +482,37 @@ main > .status { margin: -4px 0 12px; padding: 8px 12px; border-radius: 10px; ba
 .privacy-nav .link { font-size: .85rem; }
 
 /* selo de playtest na prévia (mesma posição do PDF) */
-.slot .playtest { position: absolute; display: grid; place-items: center; border-radius: 1px; background: rgb(255 255 255 / .78); border: .5px solid rgb(64 38 115 / .6); color: #40266f; font: 700 clamp(4px, .9cqw, 9px)/1 Helvetica, Arial, sans-serif; letter-spacing: .02em; pointer-events: none; }
 .slot { container-type: inline-size; }
-.slot .playtest { font-size: 2.2cqw; writing-mode: vertical-rl; transform: rotate(180deg); }
+.slot .playtest { position: absolute; display: grid; place-items: center; background: rgb(74 33 153 / .72); color: #fff; font: 700 3.6cqw/1 Helvetica, Arial, sans-serif; letter-spacing: .04em; pointer-events: none; }
 .card.skipped { opacity: .35; filter: grayscale(.8); }
 
 /* Apoiar: discreto, nunca bloqueia */
 .support-nudge { margin: 12px 0 0; font-size: .85rem; color: var(--mute); }
 .support-nudge a { color: var(--accent); font-weight: 600; }
 .support-lead { font-size: 1.02rem !important; max-width: 62ch; }
-.support-amounts { list-style: none; padding: 0 !important; display: flex !important; flex-wrap: wrap; gap: 8px !important; }
-.support-amounts li { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-weight: 700; }
 .support-pay { display: flex; flex-wrap: wrap; gap: 10px; }
 .support-btn { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--accent); color: var(--accent); font-weight: 700; text-decoration: none; }
 .support-btn:hover { background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
 .support-wall { columns: 2; }
+
+/* botão primário como link: sempre texto branco sobre roxo escuro (AA) */
+a.primary, a.primary:visited { color: #fff !important; background: linear-gradient(140deg, #7c3aed, #5b21b6) !important; text-decoration: none; }
+
+/* /apoiar com a marca do app */
+.support { display: block !important; max-width: 760px; }
+.support .page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.support .page-head .lang-toggle { position: static; }
+.support .hero-brand { color: var(--ink); text-decoration: none; margin: 0; }
+.support-intro { display: grid; gap: 18px; align-items: center; }
+.support-intro h1 { font-family: var(--display); font-size: clamp(1.6rem, 5vw, 2.1rem); letter-spacing: -.03em; margin: 0 0 10px; }
+.support-lead { color: var(--mute); line-height: 1.55; margin: 0 0 12px; }
+.support-back { color: var(--accent); font-weight: 600; font-size: .9rem; }
+.support-art { position: relative; justify-self: center; width: 180px; height: 190px; }
+.support-art img { position: absolute; width: 118px; aspect-ratio: 488 / 680; border-radius: 6px; box-shadow: 0 14px 30px -14px rgb(40 10 90 / .6); }
+.support-art .b { left: 0; top: 14px; transform: rotate(-8deg); }
+.support-art .f { right: 0; top: 0; transform: rotate(5deg); }
+@media (min-width: 720px) { .support-intro { grid-template-columns: minmax(0, 1fr) 200px; } }
+.support section.step { margin-top: 14px; }
+.support section p, .support section li { line-height: 1.55; }
+.support-pay { display: flex; flex-wrap: wrap; gap: 10px; }
+.support-pay .primary { width: auto; padding: 0 22px; display: inline-flex; align-items: center; }
