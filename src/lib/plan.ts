@@ -28,6 +28,8 @@ export interface PdfOptions extends LayoutOptions {
   scale?: number
   /** Inclui a página do manual de frente e verso no início do PDF. */
   guidePage?: boolean
+  /** Selo 'PLAYTEST' discreto no pé de cada frente. */
+  playtest?: boolean
   /** Cartas a imprimir. Sem isto, cada imagem é uma carta de face única. */
   items?: PrintItem[]
 }
@@ -110,3 +112,6 @@ export const DISCLAIMER = 'Proxy não oficial — uso pessoal, não vender. Magi
 export function sideSpace(layout: Layout, bleed: number): number {
   return Math.min(...layout.slots.map((s) => s.x)) - bleed
 }
+
+/** Selo de playtest, em mm: vertical na borda esquerda, no meio da altura (não cobre nome, arte, texto nem crédito do artista). */
+export const PLAYTEST = { label: 'PLAYTEST', w: 13, h: 2.2, left: 0.35 }

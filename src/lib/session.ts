@@ -12,9 +12,11 @@ export interface Session {
   cutLines: CutLines
   withBack: boolean
   guidePage: boolean
+  /** selo 'PLAYTEST' discreto em cada carta (prévia e PDF) */
+  playtest: boolean
 }
 
-export const DEFAULT_SESSION: Session = { text: '', lang: 'pt', margin: LIMITS.margin.def, bleed: LIMITS.bleed.def, gap: LIMITS.gap.def, cutLines: 'marks', withBack: false, guidePage: false }
+export const DEFAULT_SESSION: Session = { text: '', lang: 'pt', margin: LIMITS.margin.def, bleed: LIMITS.bleed.def, gap: LIMITS.gap.def, cutLines: 'marks', withBack: false, guidePage: false, playtest: false }
 const KEY = 'proxy-print:session:v1'
 const PICKS_KEY = 'proxy-print:picks:v1'
 const MAX_TEXT = 20_000
@@ -44,6 +46,7 @@ export function loadSession(langs: readonly string[], storage: Store | undefined
       cutLines: o.cutLines === 'lines' || o.cutLines === 'none' ? o.cutLines : 'marks',
       withBack: o.withBack === true,
       guidePage: o.guidePage === true,
+      playtest: o.playtest === true,
     }
   } catch {
     return DEFAULT_SESSION

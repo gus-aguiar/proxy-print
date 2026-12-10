@@ -3,7 +3,7 @@ import { beginScale, endScale } from './scale'
 import { drawGuidePage, pageRanges } from './guide'
 import { MM, computeLayout, type Layout, type Slot } from './layout'
 
-import { DISCLAIMER, coverRect, footerSpace, sideSpace, planPages, type CutLines, type ImageBytes, type PdfOptions } from './plan'
+import { DISCLAIMER, PLAYTEST, coverRect, footerSpace, sideSpace, planPages, type CutLines, type ImageBytes, type PdfOptions } from './plan'
 export * from './plan'
 
 const pt = (mm: number) => mm * MM
@@ -67,6 +67,7 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (do
   doc.setTitle('Proxies — uso pessoal')
   doc.setCreator('proxy-print')
   const small = await doc.embedFont(StandardFonts.Helvetica)
+  const bold = o.playtest ? await doc.embedFont(StandardFonts.HelveticaBold) : null
   const cache = new Map<number, PDFImage>()
   const backImg = o.back.kind === 'image' ? await embed(doc, o.back) : null
   const art = o.back.kind === 'image' ? o.back.artMm : undefined
@@ -106,6 +107,14 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (do
         // (sem faixa preta em carta de borda branca/prata) e preenche os cantos arredondados.
         if (o.bleed > 0) page.drawImage(img, { x: bx, y: by, width: bw, height: bh })
         page.drawImage(img, box)
+        if (bold) {
+          // selo discreto: vertical na borda esquerda (gira 90°), pílula clara semitransparente
+          const w = pt(PLAYTEST.w), h = pt(PLAYTEST.h)
+          const x = box.x + pt(PLAYTEST.left) + h, y = box.y + (box.height - w) / 2
+          page.drawRectangle({ x, y, width: w, height: h, rotate: degrees(90), color: rgb(1, 1, 1), opacity: 0.8, borderColor: rgb(0.25, 0.15, 0.45), borderWidth: 0.3, borderOpacity: 0.6 })
+          const size = 4.2, tw = bold.widthOfTextAtSize(PLAYTEST.label, size)
+          page.drawText(PLAYTEST.label, { x: x - (h - size * 0.72) / 2, y: y + (w - tw) / 2, size, font: bold, rotate: degrees(90), color: rgb(0.25, 0.15, 0.45) })
+        }
       } else if (backImg) {
         // arte pronta (69x94 mm) centralizada; upload em "cover" (sem distorcer). Recorte na sangria.
         const r = art
