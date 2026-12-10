@@ -4,9 +4,10 @@ import '@fontsource-variable/bricolage-grotesque'
 import './index.css'
 import App from './App.tsx'
 import { Privacy } from './Privacy.tsx'
+import { PrintAtHome } from './PrintAtHome.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {location.pathname.replace(/\/+$/, '') === '/privacidade' ? <Privacy /> : <App />}
+    {{ '/privacidade': <Privacy />, '/imprimir-em-casa': <PrintAtHome /> }[location.pathname.replace(/\/+$/, '')] ?? <App />}
   </StrictMode>,
 )

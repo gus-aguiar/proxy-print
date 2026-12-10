@@ -28,6 +28,7 @@ export function HowItWorks() {
         {faq().map(([q, a]) => (
           <details key={q.slice(0, 24)}><summary>{q}</summary><p>{a}</p></details>
         ))}
+        <p className="faq-more"><a href="/imprimir-em-casa">{t('Guia completo: imprimir proxies em casa (papel, corte, sleeve, duplex)', 'Full guide: printing proxies at home (in Portuguese)')}</a></p>
       </section>
     </>
   )
