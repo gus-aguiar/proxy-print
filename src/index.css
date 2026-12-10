@@ -428,3 +428,15 @@ h2 small { font-family: system-ui, sans-serif; font-weight: 500; }
 .hero { position: relative; }
 /* status logo abaixo da grade/prévia, sem vão */
 main > .status { margin: -4px 0 12px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--ink); }
+
+/* Anúncios: tamanho reservado antes de carregar (sem CLS); só fora dos passos e da prévia */
+.ad { display: grid; place-items: center; grid-column: 1 / -1; border: 1px dashed var(--line); border-radius: 10px; background: color-mix(in srgb, var(--field) 70%, transparent); color: var(--mute); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; overflow: hidden; }
+.ad-below-hero { height: 100px; margin: 0 0 24px; }
+@media (min-width: 720px) { .ad-below-hero { height: 90px; } }
+.ad-side { display: none; }
+@media (min-width: 1200px) {
+  .layout.has-side { display: grid; grid-template-columns: minmax(0, 960px) 160px; gap: 24px; justify-content: center; }
+  .layout.has-side > main { margin: 0; }
+  .ad-side { grid-column: auto; display: grid; position: sticky; top: 24px; width: 160px; height: 600px; margin-top: 40px; }
+}
+@media print { .ad { display: none !important; } }
