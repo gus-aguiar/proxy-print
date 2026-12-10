@@ -1,4 +1,4 @@
-import { setUiLang, uiLang } from './lib/i18n'
+import { uiLang } from './lib/i18n'
 
 /** Guia "imprimir em casa" (só PT: conteúdo para busca em português). Sem links de afiliado. */
 const SECTIONS: { id: string; h: string; items: string[] }[] = [
@@ -66,8 +66,8 @@ export function PrintAtHome() {
   return (
     <main className="privacy guide-page">
       <nav className="privacy-nav">
-        <a href="/">← Voltar ao Proxy Print</a>
-        {en && <button className="link" onClick={() => { setUiLang('pt'); location.reload() }}>Este guia está só em português</button>}
+        <a href="/">{en ? '← Back to Proxy Print' : '← Voltar ao Proxy Print'}</a>
+        {en && <span className="hint" lang="en">This guide is only in Portuguese.</span>}
       </nav>
       <h1>Imprimir proxies em casa</h1>
       <p className="guide-lead">Papel, impressora, corte, sleeve e frente e verso: o que funciona para imprimir proxies de Magic numa impressora comum e jogar com elas.</p>
