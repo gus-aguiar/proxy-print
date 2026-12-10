@@ -12,7 +12,7 @@ Pesquisa de políticas de 10/12/2026, feita só com leitura, sem cadastro em nen
 - Apresentar o app como ferramenta de playtest e uso pessoal, com o aviso "não oficial, não vender" já visível.
 - O app não vende e não tem checkout. O PDF não leva anúncio nem marca da rede.
 - O deck de exemplo usa cartas fictícias.
-- A recomendação mais segura da pesquisa é manter anúncio fora da tela que gera o PDF e só em páginas de conteúdo original, como guias. Isso vai contra o espaço "abaixo do hero" e é decisão do Gustavo.
+- A recomendação mais segura da pesquisa é manter anúncio fora da tela que gera o PDF e só em páginas de conteúdo original, como guias. O espaço "abaixo do hero" foi removido por decisão do hub.
 
 ## Rede recomendada
 | Rede | Entrada | Encaixe |
@@ -34,7 +34,7 @@ Pesquisa de políticas de 10/12/2026, feita só com leitura, sem cadastro em nen
 ## Como funciona no código
 - `ADS_ON` (padrão false): o script da rede nem entra no bundle.
 - `ADS_PREVIEW=true`: mostra o placeholder "Espaço publicitário" com tamanho reservado. Também liga no `npm run dev`.
-- Espaços: um abaixo do hero (90/100 px) e um lateral de 160×600, só com tela ≥1200 px. Nenhum entre os passos nem sobre a prévia. O PDF nunca leva anúncio.
+- Espaço (decisão do hub, 10/12): um só, lateral de 160×600, só com tela ≥1200 px, fora do fluxo. Nenhum no celular, entre os passos ou sobre a prévia. O PDF nunca leva anúncio.
 - O anúncio só carrega com `ADS_ON` e "Aceitar" no banner. Recusar tem o mesmo peso visual e a escolha fica lembrada.
 
 ## Plano B

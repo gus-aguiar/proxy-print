@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { ADS_CLIENT, ADS_ON, ADS_PREVIEW, loadAdScript } from './lib/ads'
 
 /** Espaço de anúncio com tamanho reservado (sem CLS). Nunca entra no PDF: só existe no DOM da página. */
-export function AdSlot({ kind, consent }: { kind: 'below-hero' | 'side'; consent: boolean }) {
+export function AdSlot({ kind, consent }: { kind: 'side'; consent: boolean }) {
   const ref = useRef<HTMLModElement>(null)
   const live = ADS_ON && consent
   useEffect(() => {
@@ -15,7 +15,7 @@ export function AdSlot({ kind, consent }: { kind: 'below-hero' | 'side'; consent
   return (
     <aside className={`ad ad-${kind}`} aria-label="Espaço publicitário">
       {live ? (
-        <ins ref={ref} className="adsbygoogle" style={{ display: 'block', width: '100%', height: '100%' }} data-ad-client={ADS_CLIENT} data-ad-format={kind === 'side' ? 'vertical' : 'horizontal'} />
+        <ins ref={ref} className="adsbygoogle" style={{ display: 'block', width: '100%', height: '100%' }} data-ad-client={ADS_CLIENT} data-ad-format="vertical" />
       ) : (
         <span>Espaço publicitário</span>
       )}
