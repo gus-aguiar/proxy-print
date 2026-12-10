@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VPS=${VPS:-vps-ops}
-URL=https://proxy-print.72-60-148-65.sslip.io
+URL=https://proxy.spyrotech.com.br
 remoto() { ssh -o BatchMode=yes "$VPS" sudo proxy-print-deploy "$@"; }
 
 smoke() {

@@ -22,12 +22,12 @@
     "Caddy"
   ],
   "links": {
-    "demo": "https://proxy-print.72-60-148-65.sslip.io",
+    "demo": "https://proxy.spyrotech.com.br",
     "repo": "https://github.com/gus-aguiar/proxy-print"
   },
   "status": {
     "monitorId": null,
-    "healthUrl": "https://proxy-print.72-60-148-65.sslip.io/health"
+    "healthUrl": "https://proxy.spyrotech.com.br/health"
   },
   "smoke": [
     "Open the home page and load the sample deck",

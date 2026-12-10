@@ -24,7 +24,7 @@ Pesquisa de políticas de 10/12/2026, feita só com leitura, sem cadastro em nen
 | Media.net | recusa PI e imitações ([policy](https://www.media.net/legal/inventorypolicies/)) | fora |
 
 ## O que o Gustavo precisa cadastrar (agentes não fazem)
-1. Conta AdSense (18+, dados fiscais e de pagamento) e o site `proxy-print.72-60-148-65.sslip.io`. Domínio próprio ajuda na aprovação, porque um subdomínio sslip.io pode ser recusado.
+1. Conta AdSense (18+, dados fiscais e de pagamento) e o site `proxy.spyrotech.com.br` (domínio próprio desde 2026-12-10). Antes, o subdomínio sslip.io pode ser recusado.
 2. Pegar o id `ca-pub-…` e passar para o build como `ADS_ON=true ADS_CLIENT=ca-pub-…`. Hoje `deploy/deploy.sh` não repassa essas variáveis; quando houver id, abrir PR para isso.
 3. Em `public/ads.txt`, trocar `pub-XXXXXXXXXXXXXXXX` e descomentar a linha. Sem ads.txt, "all ad requests… are being rejected" ([fonte](https://support.google.com/adsense/answer/12170222)).
 4. Para visitantes da Europa e do Reino Unido, ativar a CMP certificada do Google (exigência TCF desde 16/01/2024, [fonte](https://support.google.com/adsense/answer/13554116)). O banner atual cobre a LGPD, não o TCF.

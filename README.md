@@ -2,7 +2,7 @@
 
 **Print-ready Magic: The Gathering proxy sheets, entirely in the browser.** Paste a deck list, pick a language and the art for each card, choose a card back and download a PDF whose back pages land exactly behind the fronts.
 
-**Demo: [proxy-print.72-60-148-65.sslip.io](https://proxy-print.72-60-148-65.sslip.io)**
+**Demo: [proxy.spyrotech.com.br](https://proxy.spyrotech.com.br)**
 
 ![Hero with the sample deck](docs/img/hero.png)
 
