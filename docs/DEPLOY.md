@@ -2,7 +2,7 @@
 
 Deploy sem root, pelo contrato do `vitrine-kit/infra/ops-deploy`: os agentes entram na VPS como `ops` (`ssh vps-ops`, fora do grupo `docker`) e só rodam `sudo proxy-print-deploy`. A imagem é buildada no PC (VPS de 1 vCPU).
 
-- **URL:** https://proxy-print.72-60-148-65.sslip.io
+- **URL:** https://proxy.spyrotech.com.br
 - **Imagem / container:** `proxy-print:<sha>` / `proxy-print-web:8080` (sem porta publicada; a borda `/opt/edge` alcança pela rede `edge`)
 - **Healthcheck:** `GET /health` responde 200
 - **Sem backup:** SPA estática, sem volume nem segredos; a imagem anterior é o rollback.
