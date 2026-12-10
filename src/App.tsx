@@ -462,6 +462,7 @@ export default function App() {
   // tudo o que muda o PDF: se mudar depois do download, o passo a passo deixa de valer
   const pdfKey = JSON.stringify([resolvedFor, paper, margin, bleed, gap, cutLines, backMode, presetId, mineId, flip, backOrder, rotateArt, reverseFronts, reverseBacks, scale, guideOffset, items.length, pages.length])
   const page = pages[Math.min(pageIdx, pages.length - 1)]
+  const frontSheets = pages.filter((p) => p.side === 'front').length
   // cartas da página atual em tamanho grande (imagem 'large' da Scryfall; verso em alta)
   const zoomItems: ZoomItem[] = (page?.slots ?? []).map(({ imageIndex, genericBack, rotate }) =>
     genericBack
@@ -476,7 +477,7 @@ export default function App() {
         <p className="sub">Folhas de proxy em PDF, no seu idioma, com a arte que você escolher e verso alinhado.</p>
       </header>
 
-      <section className="s-list">
+      <section className={`s-list step${totalCards > 0 ? ' done' : ''}`}>
         <h2><span>1</span> Lista do deck</h2>
         <textarea value={text} onChange={(e) => { setText(e.target.value); setRestored(false); setUndoText('') }} placeholder={SAMPLE} rows={8} aria-label="Lista do deck" />
         <p className="hint">
@@ -489,7 +490,7 @@ export default function App() {
         {restored && text && <p className="saved" role="status"><span>✓ Sua lista e as opções da última visita. Toque em “Buscar cartas” para continuar.</span></p>}
       </section>
 
-      <section className="s-lang">
+      <section className="s-lang step done">
         <h2><span>2</span> Idioma</h2>
         <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Idioma">
           {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
@@ -497,7 +498,7 @@ export default function App() {
         <p className="hint">Carta sem impressão nesse idioma sai em inglês.</p>
       </section>
 
-      <section className="s-page">
+      <section className={`s-page step${typeof layout === 'string' ? '' : ' done'}`}>
         <h2><span>3</span> Página</h2>
         <div className="grid">
           <label>Papel
@@ -560,13 +561,22 @@ export default function App() {
       </section>
 
       {cards.length === 0 && (
-        <section className="s-cards">
+        <section className="s-cards step" aria-busy={busy}>
           <h2><span>4</span> Artes</h2>
-          <p className="hint">Depois de “Buscar cartas”, as cartas aparecem aqui para você escolher a arte de cada uma.</p>
+          {busy ? (
+            <div className="cards skeleton" aria-hidden="true">
+              {Array.from({ length: Math.min(Math.max(entries.length, 4), 12) }, (_, i) => <i key={i} style={{ animationDelay: `${(i % 6) * 90}ms` }} />)}
+            </div>
+          ) : (
+            <div className="empty">
+              <div className="empty-cards" aria-hidden="true"><i /><i /><i /></div>
+              <p>{totalCards > 0 ? <>Toque em <strong>Buscar cartas</strong> para ver as {totalCards} cartas e escolher a arte de cada uma.</> : <>Cole a lista no passo 1. As cartas aparecem aqui para você escolher a arte de cada uma.</>}</p>
+            </div>
+          )}
         </section>
       )}
       {cards.length > 0 && (
-        <section className="s-cards">
+        <section className={`s-cards step${stale ? '' : ' done'}`}>
           <h2><span>4</span> Artes <small>{stale && '· lista ou idioma mudou, busque de novo'}</small></h2>
           <p className="hint">Toque numa carta para escolher outra impressão.</p>
           <div className="cards">
@@ -603,7 +613,7 @@ export default function App() {
         </div>
       )}
 
-      <section className="s-back">
+      <section className={`s-back step${pages.length > 0 ? ' done' : ''}`}>
         <h2><span>5</span> Verso</h2>
         <label className="switch">
           <input type="checkbox" role="switch" checked={withBack} onChange={(e) => setWithBack(e.target.checked)} />
@@ -682,7 +692,7 @@ export default function App() {
       </section>
 
       {pages.length > 0 && typeof layout !== 'string' && page && (
-        <section className="s-preview">
+        <section className="s-preview step">
           <h2><span>6</span> Prévia <small>{pages.length} páginas</small></h2>
           <div className="preview-main">
             <button className="nav" disabled={pageIdx === 0} onClick={() => setPageIdx((i) => i - 1)} aria-label="Página anterior">‹</button>
@@ -712,6 +722,13 @@ export default function App() {
 
       <div className="cta">
         <ProgressBar p={progress} />
+        {cards.length > 0 && !stale && !progress && (
+          <dl className="summary" aria-label="Resumo do PDF">
+            <div><dt>cartas</dt><dd>{items.length}</dd></div>
+            <div><dt>{frontSheets === 1 ? 'folha' : 'folhas'}</dt><dd>{frontSheets}</dd></div>
+            <div><dt>verso</dt><dd>{!withBack || backMode === 'none' ? 'sem' : backOrder === 'end' ? 'no final' : 'intercalado'}</dd></div>
+          </dl>
+        )}
         <p className="print-warn">Imprima em <strong>Tamanho real / 100%</strong>, sem “Ajustar à página”.</p>
         {cards.length === 0 || stale ? (
           <button className="primary" disabled={busy || totalCards === 0} onClick={search}>{busy ? 'Buscando…' : 'Buscar cartas'}</button>
@@ -732,7 +749,13 @@ export default function App() {
           )}
         </section>
       )}
-      {error && <p className="hint err center" role="alert">{error}</p>}
+      {error && (
+        <div className="error-box" role="alert">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 7v6M12 16.5v.5" /></svg>
+          <p>{error}</p>
+          <button className="link" onClick={() => setError('')}>Fechar aviso</button>
+        </div>
+      )}
 
       {hover.node}
       {lightbox !== null && zoomItems[lightbox] && (
