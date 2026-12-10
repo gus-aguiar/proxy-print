@@ -2,13 +2,14 @@
   "slug": "proxy-print",
   "name": "Proxy Print",
   "theme": "magic",
-  "tagline": "Print-ready MTG proxy sheets in your language, with the art you pick and aligned card backs.",
+  "tagline": "Print-ready MTG proxy sheets in your language (PT/EN), with the art you pick, aligned card backs and an optional PLAYTEST seal.",
   "problem": "Printing playtest proxies means juggling languages, arts and duplex alignment by hand; this does it in the browser in seconds.",
   "highlights": [
-    "A 3-step calibration wizard measures your printer with one test sheet and sets mirroring, art rotation and page order for it, so every card back lands right behind its front (verified for 16 simulated printer behaviours).",
-    "Card size proven by tests that read the PDF itself: exactly 63×88 mm on A4 and Letter, with a fine scale adjustment and a 100 mm calibration ruler for printers that shrink.",
-    "Batched Scryfall access (collection + OR queries) took a 107-card deck from failing on rate limits / 57 s to 8 s, 0.3 s cached.",
-    "11 original card backs generated from code at 300 dpi, plus your own backs kept in the browser."
+    "A 3-step calibration wizard measures your printer with one test sheet and sets mirroring, art rotation and page order, so every card back lands right behind its front.",
+    "Card size proven by tests that read the PDF itself: exactly 63×88 mm on A4 and Letter, with fine scale and a 100 mm ruler.",
+    "Options players asked for: optional PLAYTEST seal (same in preview and PDF), skip basic lands, and a deck-list page at the end of the PDF.",
+    "PT/EN interface, offline sample deck of made-up cards, fullscreen mode, a /novidades changelog and a voluntary support page — free, no sign-up, no ads.",
+    "Batched Scryfall access took a 107-card deck from failing on rate limits / 57 s to 8 s, 0.3 s cached."
   ],
   "stack": [
     "React",
@@ -29,12 +30,17 @@
     "healthUrl": "https://proxy-print.72-60-148-65.sslip.io/health"
   },
   "smoke": [
-    "Paste a 100-card list, pick Portuguese, search",
-    "Swap one card's art and open it large in the preview",
-    "Turn on card backs, run the 3-step print calibration, download the PDF"
+    "Open the home page and load the sample deck",
+    "Paste a 100-card list, pick Portuguese, search; swap one card's art",
+    "Turn on PLAYTEST, skip basics and the deck-list page, download the PDF"
   ],
   "media": {
-    "cover": null,
+    "cover": "docs/img/hero.png",
+    "screenshots": [
+      "docs/img/hero.png",
+      "docs/img/hero-mobile.png",
+      "docs/img/preview.png"
+    ],
     "video": null
   },
   "featured": false,
