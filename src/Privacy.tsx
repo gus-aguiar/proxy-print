@@ -1,3 +1,4 @@
+import { ADS_ON } from './lib/ads'
 import { FullscreenButton } from './Fullscreen'
 import { useState } from 'react'
 import { setUiLang, uiLang, type UiLang } from './lib/i18n'
@@ -60,6 +61,15 @@ const TEXT: Record<UiLang, { title: string; back: string; sections: [string, str
   },
 }
 
+const NO_ADS: Record<UiLang, string> = {
+  pt: 'Hoje o Proxy Print não mostra anúncios e não carrega nenhum script ou cookie de rede de anúncios. Se isso mudar, esta página será atualizada e o app vai pedir sua escolha antes de carregar qualquer anúncio. O PDF gerado nunca contém anúncios.',
+  en: 'Proxy Print shows no ads today and loads no ad network script or cookie. If that changes, this page will be updated and the app will ask for your choice before loading any ad. The generated PDF never contains ads.',
+}
+const NO_ADS_RIGHTS: Record<UiLang, string> = {
+  pt: 'Como não guardamos dados em servidor, não há cadastro para acessar ou excluir. Para apagar o que fica no seu navegador, limpe os dados do site.',
+  en: 'We keep no data on a server, so there is no account to access or delete. To erase what stays in your browser, clear the site data.',
+}
+
 export function Privacy() {
   const [lang, setLang] = useState<UiLang>(uiLang())
   const [consent, setConsent] = useState(loadConsent())
@@ -76,12 +86,17 @@ export function Privacy() {
         </span></span>
       </nav>
       <h1>{T.title}</h1>
-      {T.sections.map(([h, ps]) => (
+      {T.sections.map(([h, ps0]) => {
+        // sem anúncio ligado: a seção diz a verdade de hoje, sem pedir escolha
+        const ps = !ADS_ON && (h === 'Anúncios' || h === 'Ads') ? [NO_ADS[lang]]
+          : !ADS_ON && h.startsWith(lang === 'en' ? 'Your rights' : 'Seus direitos') ? [NO_ADS_RIGHTS[lang]] : ADS_ON ? ps0 : ps0.filter((p) => !/escolha sobre anúncios|choice about ads/.test(p))
+        return (
         <section key={h}>
           <h2>{h}</h2>
           {ps.length === 1 ? <p>{ps[0]}</p> : <ul>{ps.map((p) => <li key={p}>{p}</li>)}</ul>}
         </section>
-      ))}
+      )})}
+      {ADS_ON && <>
       <p className="privacy-consent">{T.consent(label)}{' '}
         {consent && <button className="link" onClick={() => { try { localStorage.removeItem('proxy-print:consent:v1') } catch { /* */ } setConsent(null) }}>{T.reset}</button>}
       </p>
@@ -91,6 +106,7 @@ export function Privacy() {
           <button className="consent-btn" onClick={() => { saveConsent('accept'); setConsent('accept') }}>{lang === 'en' ? 'Accept' : 'Aceitar'}</button>
         </p>
       )}
+      </>}
     </main>
   )
 }

@@ -19,7 +19,7 @@ import { SAMPLE_SET, sampleDeck } from './lib/sample'
 import { Hero } from './Hero'
 import { SiteFooter } from './SiteFooter'
 import { AdSlot } from './AdSlot'
-import { ADS_SLOTS } from './lib/ads'
+import { ADS_ON, ADS_SLOTS } from './lib/ads'
 import { SUPPORT_ON } from './lib/support'
 import { ConsentBanner } from './ConsentBanner'
 import { loadConsent, saveConsent, type Consent } from './lib/consent'
@@ -853,7 +853,7 @@ export default function App() {
       <SiteFooter />
     </main>
     {ADS_SLOTS && <AdSlot kind="side" consent={adConsent} />}
-    {ADS_SLOTS && consent === null && <ConsentBanner onChoose={(v) => { saveConsent(v); setConsent(v) }} />}
+    {ADS_ON && consent === null && <ConsentBanner onChoose={(v) => { saveConsent(v); setConsent(v) }} />}
     </div>
   )
 }
