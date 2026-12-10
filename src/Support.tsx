@@ -1,3 +1,4 @@
+import { FullscreenButton } from './Fullscreen'
 import { useState } from 'react'
 import { setUiLang, uiLang, type UiLang } from './lib/i18n'
 import { KOFI_LINK, PIX_LINK, SUPPORTERS } from './lib/support'
@@ -34,11 +35,11 @@ export function Support() {
           <svg className="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="4" width="22" height="30" rx="3" transform="rotate(-10 18 19)" fill="var(--accent-soft)" /><rect x="12" y="6" width="22" height="30" rx="3" fill="var(--accent)" /><path d="M23 13l1.6 4.4L29 19l-4.4 1.6L23 25l-1.6-4.4L17 19l4.4-1.6z" fill="var(--accent-ink)" /></svg>
           <span>Proxy Print</span>
         </a>
-        <span className="lang-toggle">
+        <span className="top-tools"><FullscreenButton /><span className="lang-toggle">
           {(['pt', 'en'] as const).map((l) => (
             <button key={l} className={l === lang ? 'on' : ''} aria-pressed={l === lang} onClick={() => { setUiLang(l); setLang(l) }}>{l.toUpperCase()}</button>
           ))}
-        </span>
+        </span></span>
       </header>
       <section className="support-intro">
         <div>

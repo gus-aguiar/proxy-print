@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import manifest from './lib/sample.manifest.json'
 import { t, type UiLang } from './lib/i18n'
+import { FullscreenButton } from './Fullscreen'
 
 const SHEET = [0, 1, 2, 3, 5, 6, 2, 0, 3].map((i) => manifest[i].id)
 
@@ -21,10 +22,13 @@ export function Hero({ onTry, onVisible, lang, onLang }: { onTry: () => void; on
           <svg className="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="4" width="22" height="30" rx="3" transform="rotate(-10 18 19)" fill="var(--accent-soft)" /><rect x="12" y="6" width="22" height="30" rx="3" fill="var(--accent)" /><path d="M23 13l1.6 4.4L29 19l-4.4 1.6L23 25l-1.6-4.4L17 19l4.4-1.6z" fill="var(--accent-ink)" /></svg>
           <span>Proxy Print</span>
         </p>
+        <div className="top-tools">
+        <FullscreenButton />
         <div className="lang-toggle" role="group" aria-label={t('Idioma da interface', 'Interface language')}>
           {(['pt', 'en'] as const).map((l) => (
             <button key={l} lang={l === 'pt' ? 'pt-BR' : 'en'} aria-pressed={lang === l} onClick={() => onLang(l)}>{l.toUpperCase()}</button>
           ))}
+        </div>
         </div>
         <h1 id="hero-h">{t('Cole a lista do deck. Imprima as proxies prontas para cortar.', 'Paste your deck list. Print proxies ready to cut.')}</h1>
         <p className="hero-sub">{t('PDF em A4 ou Carta, 9 cartas por folha, com linhas de corte e verso que cai certinho atrás de cada carta. Grátis, no navegador, sem cadastro.', 'A4 or Letter PDF, 9 cards per sheet, with cut lines and a back that lands right behind each card. Free, in your browser, no sign-up.')}</p>
