@@ -4,12 +4,12 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import sharp from 'sharp'
 
 export const SAMPLE_CARDS = [
-  { id: 'dragao-ametista', name: 'Dragão de Ametista', type: 'Criatura — Dragão', cost: 5, a: '#5b2a9e', b: '#e07bff', glyph: 'wing', text: 'Voa. Quando entra, revela o topo do grimório.', pt: '5/5' },
-  { id: 'coruja-astral', name: 'Coruja Astral', type: 'Criatura — Ave', cost: 2, a: '#1d3f7a', b: '#7fd3ff', glyph: 'moon', text: 'Voa. Olhe a próxima carta antes de comprar.', pt: '1/2' },
-  { id: 'faisca-arcana', name: 'Faísca Arcana', type: 'Feitiço instantâneo', cost: 1, a: '#7a1d2a', b: '#ffb36b', glyph: 'bolt', text: 'Causa 3 de dano a qualquer alvo.' },
-  { id: 'bosque-sussurrante', name: 'Bosque Sussurrante', type: 'Terreno', cost: 0, a: '#1f5a3a', b: '#b6f08c', glyph: 'tree', text: 'Adiciona uma mana verde.' },
-  { id: 'reliquia-solar', name: 'Relíquia Solar', type: 'Artefato', cost: 1, a: '#6b5320', b: '#ffe08a', glyph: 'sun', text: 'Adiciona duas manas incolores.' },
-  { id: 'eco-do-vazio', name: 'Eco do Vazio', type: 'Encantamento', cost: 3, a: '#2a1846', b: '#b9a2ff', glyph: 'eye', text: 'No início do turno, cada jogador descarta uma carta.' },
+  { id: 'dragao-ametista', en: { name: 'Amethyst Dragon', type: 'Creature — Dragon', text: 'Flying. When it enters, reveal the top card of your library.' }, name: 'Dragão de Ametista', type: 'Criatura — Dragão', cost: 5, a: '#5b2a9e', b: '#e07bff', glyph: 'wing', text: 'Voa. Quando entra, revela o topo do grimório.', pt: '5/5' },
+  { id: 'coruja-astral', en: { name: 'Astral Owl', type: 'Creature — Bird', text: 'Flying. Look at the next card before you draw.' }, name: 'Coruja Astral', type: 'Criatura — Ave', cost: 2, a: '#1d3f7a', b: '#7fd3ff', glyph: 'moon', text: 'Voa. Olhe a próxima carta antes de comprar.', pt: '1/2' },
+  { id: 'faisca-arcana', en: { name: 'Arcane Spark', type: 'Instant', text: 'Deals 3 damage to any target.' }, name: 'Faísca Arcana', type: 'Feitiço instantâneo', cost: 1, a: '#7a1d2a', b: '#ffb36b', glyph: 'bolt', text: 'Causa 3 de dano a qualquer alvo.' },
+  { id: 'bosque-sussurrante', en: { name: 'Whispering Grove', type: 'Land', text: 'Adds one green mana.' }, name: 'Bosque Sussurrante', type: 'Terreno', cost: 0, a: '#1f5a3a', b: '#b6f08c', glyph: 'tree', text: 'Adiciona uma mana verde.' },
+  { id: 'reliquia-solar', en: { name: 'Solar Relic', type: 'Artifact', text: 'Adds two colorless mana.' }, name: 'Relíquia Solar', type: 'Artefato', cost: 1, a: '#6b5320', b: '#ffe08a', glyph: 'sun', text: 'Adiciona duas manas incolores.' },
+  { id: 'eco-do-vazio', en: { name: 'Echo of the Void', type: 'Enchantment', text: 'At the start of each turn, each player discards a card.' }, name: 'Eco do Vazio', type: 'Encantamento', cost: 3, a: '#2a1846', b: '#b9a2ff', glyph: 'eye', text: 'No início do turno, cada jogador descarta uma carta.' },
 ]
 
 const W = 63, H = 88
@@ -81,7 +81,9 @@ function wrap(text, max = 30) {
   return [...out, line]
 }
 
-export function sampleSvg(c) {
+// lang 'en': mesma carta com textos em inglês (arquivos <id>.en.*)
+export function sampleSvg(card, lang = 'pt') {
+  const c = lang === 'en' ? { ...card, ...card.en } : card
   const lines = wrap(c.text)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm">
   <defs>
@@ -103,19 +105,20 @@ export function sampleSvg(c) {
   ${lines.map((l, i) => `<text x="7.5" y="${61.5 + i * 3.8}" font-family="DejaVu Serif, serif" font-size="2.7" fill="#1f1433">${esc(l)}</text>`).join('')}
   ${c.pt ? `<rect x="${W - 15}" y="75" width="10" height="5" rx="1.2" fill="#f4eefc" stroke="${c.a}" stroke-width="0.4"/><text x="${W - 10}" y="78.8" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="3" font-weight="bold" fill="#1f1433">${c.pt}</text>` : ''}
   <rect x="5" y="80.6" width="16" height="3.6" rx="1.8" fill="#ffd84a"/>
-  <text x="13" y="83.2" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="2.3" font-weight="bold" fill="#1f1433">EXEMPLO</text>
-  <text x="${W - 5}" y="83.2" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="1.9" fill="#f4eefc" opacity="0.85">carta fictícia · proxy-print</text>
+  <text x="13" y="83.2" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="2.3" font-weight="bold" fill="#1f1433">${lang === 'en' ? 'SAMPLE' : 'EXEMPLO'}</text>
+  <text x="${W - 5}" y="83.2" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="1.9" fill="#f4eefc" opacity="0.85">${lang === 'en' ? 'made-up card · proxy-print' : 'carta fictícia · proxy-print'}</text>
 </svg>`
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const out = new URL('../public/exemplo/', import.meta.url)
   mkdirSync(out, { recursive: true })
-  for (const c of SAMPLE_CARDS) {
-    const img = sharp(Buffer.from(sampleSvg(c)), { density: 300 }).resize(744, 1039).flatten({ background: '#120b1f' })
-    await img.clone().jpeg({ quality: 86, mozjpeg: true }).withMetadata({ density: 300 }).toFile(new URL(`${c.id}.jpg`, out).pathname)
-    await img.clone().resize(488).webp({ quality: 80 }).toFile(new URL(`${c.id}.thumb.webp`, out).pathname)
-    console.log(c.id)
+  for (const c of SAMPLE_CARDS) for (const lang of ['pt', 'en']) {
+    const sfx = lang === 'en' ? '.en' : ''
+    const img = sharp(Buffer.from(sampleSvg(c, lang)), { density: 300 }).resize(744, 1039).flatten({ background: '#120b1f' })
+    await img.clone().jpeg({ quality: 86, mozjpeg: true }).withMetadata({ density: 300 }).toFile(new URL(`${c.id}${sfx}.jpg`, out).pathname)
+    await img.clone().resize(488).webp({ quality: 80 }).toFile(new URL(`${c.id}${sfx}.thumb.webp`, out).pathname)
+    console.log(c.id, lang)
   }
-  writeFileSync(new URL('../src/lib/sample.manifest.json', import.meta.url).pathname, JSON.stringify(SAMPLE_CARDS.map(({ id, name }) => ({ id, name })), null, 2) + '\n')
+  writeFileSync(new URL('../src/lib/sample.manifest.json', import.meta.url).pathname, JSON.stringify(SAMPLE_CARDS.map(({ id, name, en }) => ({ id, name, nameEn: en.name })), null, 2) + '\n')
 }

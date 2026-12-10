@@ -426,3 +426,5 @@ h2 small { font-family: system-ui, sans-serif; font-weight: 500; }
 .lang-toggle button { min-width: 44px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--mute); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .lang-toggle button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
 .hero { position: relative; }
+/* status logo abaixo da grade/prévia, sem vão */
+main > .status { margin: -4px 0 12px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--ink); }
