@@ -451,6 +451,8 @@ main > .status { margin: -4px 0 12px; padding: 8px 12px; border-radius: 10px; ba
 @media print { .ad { display: none !important; } }
 
 /* Consentimento LGPD: Recusar e Aceitar com o mesmo peso */
+body { padding-bottom: var(--consent-h, 0px); }
+.cta { bottom: var(--consent-h, 0px); }
 .consent { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 40; max-width: 640px; margin: 0 auto; padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 18px 40px -16px rgb(20 0 60 / .45); display: grid; gap: 12px; }
 .consent p { margin: 0; font-size: .88rem; line-height: 1.5; color: var(--ink); }
 .consent a, .privacy a { color: var(--accent); font-weight: 600; }
