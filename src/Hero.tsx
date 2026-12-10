@@ -9,7 +9,7 @@ export function Hero({ onTry, onVisible }: { onTry: () => void; onVisible?: (v: 
   useEffect(() => {
     const el = ref.current
     if (!el || !onVisible || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(([e]) => onVisible(e.isIntersecting), { threshold: 0 })
+    const io = new IntersectionObserver(([e]) => onVisible(e.isIntersecting), { threshold: 0, rootMargin: '-80px 0px 0px 0px' })
     io.observe(el)
     return () => io.disconnect()
   }, [onVisible])
