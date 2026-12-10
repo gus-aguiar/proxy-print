@@ -2,16 +2,26 @@
 
 **Print-ready Magic: The Gathering proxy sheets, entirely in the browser.** Paste a deck list, pick a language and the art for each card, choose a card back and download a PDF whose back pages land exactly behind the fronts.
 
-Demo: https://proxy-print.72-60-148-65.sslip.io
+**Demo: [proxy-print.72-60-148-65.sslip.io](https://proxy-print.72-60-148-65.sslip.io)**
+
+![Hero with the sample deck](docs/img/hero.png)
+
+**Features / Recursos**
+- **PT/EN interface** — switch at the top of every page / interface em português e inglês.
+- **Sample deck** — try it with made-up cards, nothing fetched / deck de exemplo com cartas fictícias.
+- **Language & art** — localized printings from Scryfall (English fallback); tap a card to pick any printing.
+- **Card backs** — 11 original 300 dpi designs or your own upload; backs at the end or interleaved for duplex, with a 3-step printer calibration wizard and fine scale.
+- **PLAYTEST seal** (optional) — a band in the text box, same in the preview and the PDF.
+- **Skip basic lands** (optional) — use the basics you own.
+- **Deck list page** (optional) — last PDF page with quantities and names.
+- **Fullscreen** — ⛶ button and add-to-home-screen tip on phones.
+- **Support** — optional voluntary link (`/apoiar`); the app is free, no sign-up, no ads today.
+- **What's new** — short changelog at `/novidades`.
+- **Page:** A4 or Letter, margin, bleed, gap, crop marks or cut lines; page-by-page preview.
+- **Polite with Scryfall:** batched lookups, ~2 req/s, honours `Retry-After`, 24 h IndexedDB cache; a 107-card deck in ~8 s (0.3 s cached) — `docs/PERFORMANCE.md`.
+- PDF built with `pdf-lib` in a Web Worker. No backend.
 
 ![Arts, preview and backs](docs/img/preview.png)
-
-- **Language:** localized printings from Scryfall; cards with no printing in that language use the English image.
-- **Art picker:** tap a card to choose any printing (requested language first, then English).
-- **Card backs:** 11 original designs generated from code at 300 dpi, or upload your own (kept in the browser for next time when it allows storage; not in private windows). Backs go at the end of the PDF (default) or interleaved for automatic duplex; a 3-step calibration wizard sets mirroring, art rotation and page order for your printer, plus a fine scale adjustment.
-- **Page:** A4 or Letter, margin, bleed, gap, crop marks or cut lines; page-by-page preview before downloading.
-- **Fast and polite with Scryfall:** batched lookups (`/cards/collection` + OR searches), ~2 req/s on search endpoints, honours `Retry-After`, 24 h IndexedDB cache. A 107-card deck goes from search to PDF in ~8 s (0.3 s cached) — see `docs/PERFORMANCE.md`.
-- PDF built with `pdf-lib` in a Web Worker. No backend.
 
 Unofficial proxy tool for personal use — **not for sale**. Not affiliated with Wizards of the Coast or Scryfall.
 

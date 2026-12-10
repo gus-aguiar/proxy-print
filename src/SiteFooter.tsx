@@ -11,6 +11,7 @@ export function SiteFooter() {
         </div>
         <nav className="footer-links" aria-label={t('Links do rodapé', 'Footer links')}>
           <a href="/imprimir-em-casa">{t('Imprimir em casa: papel, corte e sleeve', 'Printing at home (Portuguese)')}</a>
+          <a href="/novidades">{t('Novidades', "What's new")}</a>
           <a href="/privacidade">{t('Privacidade', 'Privacy')}</a>
           {SUPPORT_ON && <a href="/apoiar" target="_blank" rel="noopener noreferrer">{t('Apoiar (grátis para sempre)', 'Support (free forever)')}</a>}
         </nav>
