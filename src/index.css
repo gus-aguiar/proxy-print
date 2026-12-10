@@ -480,3 +480,8 @@ main > .status { margin: -4px 0 12px; padding: 8px 12px; border-radius: 10px; ba
 .guide-check li::before { content: ''; position: absolute; left: 0; top: .25em; width: 16px; height: 16px; border: 2px solid var(--accent); border-radius: 4px; }
 .guide-cta { display: inline-flex; align-items: center; justify-content: center; width: auto; padding: 0 22px; text-decoration: none; }
 .privacy-nav .link { font-size: .85rem; }
+
+/* selo de playtest na prévia (mesma posição do PDF) */
+.slot .playtest { position: absolute; display: grid; place-items: center; border-radius: 1px; background: rgb(255 255 255 / .78); border: .5px solid rgb(64 38 115 / .6); color: #40266f; font: 700 clamp(4px, .9cqw, 9px)/1 Helvetica, Arial, sans-serif; letter-spacing: .02em; pointer-events: none; }
+.slot { container-type: inline-size; }
+.slot .playtest { font-size: 2.2cqw; writing-mode: vertical-rl; transform: rotate(180deg); }

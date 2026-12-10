@@ -5,7 +5,7 @@ import { fetchImages } from './lib/images'
 import { BACK_ORIENTS, LIMITS, PAPERS, clampMm, computeLayout, type FlipEdge, type Layout, type PaperId } from './lib/layout'
 import { fmtSeconds, friendlyError } from './lib/errors'
 import { parseDeckList } from './lib/parse'
-import { planPages, type BackOrder, type CutLines, type PlannedPage, type PrintItem } from './lib/plan'
+import { PLAYTEST, planPages, type BackOrder, type CutLines, type PlannedPage, type PrintItem } from './lib/plan'
 import { LANGUAGES, ScryfallClient, listPrintings, resolveDeck, resolveExtras, type Printing, type ResolvedCard } from './lib/scryfall'
 import { Lightbox } from './Zoom'
 import { useHoverZoom } from './useHoverZoom'
@@ -106,7 +106,7 @@ function ProgressBar({ p }: { p: Progress | null }) {
 
 type ZoomProps = { items: ZoomItem[]; open: (i: number) => void; enter: (it: ZoomItem, el: HTMLElement) => void; leave: () => void }
 
-function PageView({ page, layout, faces, backUrl, bleed, big, zoom }: { page: PlannedPage; layout: Layout; faces: string[]; backUrl: string | null; bleed: number; big?: boolean; zoom?: ZoomProps }) {
+function PageView({ page, layout, faces, backUrl, bleed, big, zoom, playtest }: { playtest?: boolean; page: PlannedPage; layout: Layout; faces: string[]; backUrl: string | null; bleed: number; big?: boolean; zoom?: ZoomProps }) {
   const pct = (v: number, of: number) => `${(v / of) * 100}%`
   return (
     <div className={`page ${big ? 'big' : ''}`} style={{ aspectRatio: `${layout.pageW} / ${layout.pageH}` }}>
@@ -133,6 +133,7 @@ function PageView({ page, layout, faces, backUrl, bleed, big, zoom }: { page: Pl
               <>
                 {bleed > 0 && <img src={src} alt="" loading="lazy" className="bleed" />}
                 <img src={src} alt="" loading="lazy" className="trim" style={{ left: pct(bleed, slot.w + 2 * bleed), top: pct(bleed, slot.h + 2 * bleed), width: pct(slot.w, slot.w + 2 * bleed), height: pct(slot.h, slot.h + 2 * bleed) }} />
+                {playtest && <span className="playtest" style={{ width: pct(PLAYTEST.h, slot.w + 2 * bleed), height: pct(PLAYTEST.w, slot.h + 2 * bleed), left: pct(bleed + PLAYTEST.left, slot.w + 2 * bleed), top: pct(bleed + (slot.h - PLAYTEST.w) / 2, slot.h + 2 * bleed) }}>PLAYTEST</span>}
               </>
             ))}
           </div>
@@ -296,9 +297,10 @@ export default function App() {
     setReverseFronts(d.reverseFronts); setReverseBacks(d.reverseBacks); setScale(d.scale); setScaleField(String(d.scale))
   }
   const [guidePage, setGuidePage] = useState(session.guidePage)
+  const [playtest, setPlaytest] = useState(session.playtest)
   useEffect(() => {
-    saveSession({ text, lang, margin, bleed, gap, cutLines, withBack, guidePage })
-  }, [text, lang, margin, bleed, gap, cutLines, withBack, guidePage])
+    saveSession({ text, lang, margin, bleed, gap, cutLines, withBack, guidePage, playtest })
+  }, [text, lang, margin, bleed, gap, cutLines, withBack, guidePage, playtest])
   /** passo a passo do PDF que acabou de ser baixado (some quando algo muda) */
   const [howto, setHowto] = useState<{ steps: string[]; backs: boolean; key: string } | null>(null)
   const howtoRef = useRef<HTMLElement>(null)
@@ -460,7 +462,7 @@ export default function App() {
       // cópias: os buffers vão para o worker (transfer) e o cache precisa dos originais
       const images = faces.map((f) => ({ ...imgs.get(f.large)!, bytes: imgs.get(f.large)!.bytes.slice() }))
       const pdf = await runWorker(
-        { images, options: { paper, margin, bleed, gap, cutLines, back, flip, backOrder, items, guidePage: withBack && guidePage, scale, rotateArt, reverseFronts, reverseBacks } },
+        { images, options: { paper, margin, bleed, gap, cutLines, playtest, back, flip, backOrder, items, guidePage: withBack && guidePage, scale, rotateArt, reverseFronts, reverseBacks } },
         (d, tot) => setProgress({ label: t('Montando o PDF', 'Building the PDF'), done: d, total: tot }),
       )
       const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }))
@@ -504,7 +506,7 @@ export default function App() {
   // páginas do manual antes das cartas (2 no intercalado, para não desalinhar o duplex)
   const guideOffset = withBack && guidePage ? (backOrder === 'interleaved' && pages.some((p) => p.side === 'back') ? 2 : 1) : 0
   // tudo o que muda o PDF: se mudar depois do download, o passo a passo deixa de valer
-  const pdfKey = JSON.stringify([resolvedFor, paper, margin, bleed, gap, cutLines, backMode, presetId, mineId, flip, backOrder, rotateArt, reverseFronts, reverseBacks, scale, guideOffset, items.length, pages.length])
+  const pdfKey = JSON.stringify([resolvedFor, paper, margin, bleed, gap, cutLines, playtest, backMode, presetId, mineId, flip, backOrder, rotateArt, reverseFronts, reverseBacks, scale, guideOffset, items.length, pages.length])
   const page = pages[Math.min(pageIdx, pages.length - 1)]
   const frontSheets = pages.filter((p) => p.side === 'front').length
   // cartas da página atual em tamanho grande (imagem 'large' da Scryfall; verso em alta)
@@ -590,6 +592,10 @@ export default function App() {
             <small id="scale-hint">{t('100 = tamanho real. Se a régua de 100 mm da folha de teste medir 98 mm, use 102,0.', '100 = actual size. If the 100 mm ruler on the test sheet measures 98 mm, use 102.0.')}</small>
           </label>
         </div>
+        <label className="check">
+          <input type="checkbox" checked={playtest} onChange={(e) => setPlaytest(e.target.checked)} />
+          <span>{t('Selo “PLAYTEST” discreto em cada carta', 'Small “PLAYTEST” mark on each card')}</span>
+        </label>
         {prefsSaved && (
           <p className="saved" role="status">
             <span>{t('✓ Configuração salva desta impressora', '✓ Saved settings for this printer')}</span>{' '}
@@ -743,14 +749,14 @@ export default function App() {
           <h2><span>6</span> {t('Prévia', 'Preview')} <small>{pages.length} {pages.length === 1 ? t('página', 'page') : t('páginas', 'pages')}</small></h2>
           <div className="preview-main">
             <button className="nav" disabled={pageIdx === 0} onClick={() => setPageIdx((i) => i - 1)} aria-label={t('Página anterior', 'Previous page')}>‹</button>
-            <PageView page={page} layout={layout} faces={previewFaces} backUrl={backUrl} bleed={bleed} big zoom={{ items: zoomItems, open: setLightbox, enter: hover.enter, leave: hover.leave }} />
+            <PageView playtest={playtest} page={page} layout={layout} faces={previewFaces} backUrl={backUrl} bleed={bleed} big zoom={{ items: zoomItems, open: setLightbox, enter: hover.enter, leave: hover.leave }} />
             <button className="nav" disabled={pageIdx >= pages.length - 1} onClick={() => setPageIdx((i) => i + 1)} aria-label={t('Próxima página', 'Next page')}>›</button>
           </div>
           <p className="hint center">{t(`Página ${pageIdx + 1} de ${pages.length} · ${page.side === 'front' ? 'frente' : 'verso'} da folha ${page.sheet}`, `Page ${pageIdx + 1} of ${pages.length} · ${page.side === 'front' ? 'front' : 'back'} of sheet ${page.sheet}`)}</p>
           <div className="thumbs" ref={thumbsRef} role="tablist" aria-label={t('Páginas', 'Pages')}>
             {pages.map((p, i) => (
               <button key={i} role="tab" aria-selected={i === pageIdx} className={i === pageIdx ? 'on' : ''} onClick={() => setPageIdx(i)}>
-                <PageView page={p} layout={layout} faces={previewFaces} backUrl={backMode === 'preset' ? backThumbUrl(presetId) : backUrl} bleed={bleed} />
+                <PageView playtest={playtest} page={p} layout={layout} faces={previewFaces} backUrl={backMode === 'preset' ? backThumbUrl(presetId) : backUrl} bleed={bleed} />
                 <span>{p.side === 'front' ? 'F' : t('V', 'B')}{p.sheet}</span>
               </button>
             ))}
