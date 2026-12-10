@@ -30,6 +30,8 @@ export interface PdfOptions extends LayoutOptions {
   guidePage?: boolean
   /** Selo 'PLAYTEST' discreto no pé de cada frente. */
   playtest?: boolean
+  /** Página final com a lista do deck, para conferir o corte. */
+  deckList?: { qty: number; name: string; alt?: string }[]
   /** Cartas a imprimir. Sem isto, cada imagem é uma carta de face única. */
   items?: PrintItem[]
 }
@@ -115,3 +117,7 @@ export function sideSpace(layout: Layout, bleed: number): number {
 
 /** Selo de playtest, em mm: vertical na borda esquerda, no meio da altura (não cobre nome, arte, texto nem crédito do artista). */
 export const PLAYTEST = { label: 'PLAYTEST', w: 13, h: 2.2, left: 0.35 }
+
+/** Terrenos básicos (nome em inglês da Scryfall), para 'pular terrenos básicos'. */
+const BASICS = new Set(['plains', 'island', 'swamp', 'mountain', 'forest', 'wastes'])
+export const isBasicLand = (englishName: string) => BASICS.has(englishName.toLowerCase().replace(/^snow-covered /, ''))

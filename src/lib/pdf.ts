@@ -1,4 +1,4 @@
-import { PDFDocument, concatTransformationMatrix, degrees, rgb, StandardFonts, clip, endPath, popGraphicsState, pushGraphicsState, rectangle, type PDFImage, type PDFPage } from 'pdf-lib'
+import { PDFDocument, concatTransformationMatrix, degrees, rgb, StandardFonts, clip, endPath, popGraphicsState, pushGraphicsState, rectangle, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib'
 import { beginScale, endScale } from './scale'
 import { drawGuidePage, pageRanges } from './guide'
 import { MM, computeLayout, type Layout, type Slot } from './layout'
@@ -139,5 +139,30 @@ export async function buildPdf(images: ImageBytes[], o: PdfOptions, onPage?: (do
     endScale(page, o.scale)
     onPage?.(++pageNo, plans.length)
   }
+  if (o.deckList?.length) drawListPage(doc.addPage([pt(layout.pageW), pt(layout.pageH)]), layout, o.deckList, small, await doc.embedFont(StandardFonts.HelveticaBold))
   return doc.save({ useObjectStreams: true })
 }
+
+/** Página final: quantidade e nome de cada carta impressa, e o total, para conferir depois do corte. */
+function drawListPage(page: PDFPage, layout: Layout, list: { qty: number; name: string; alt?: string }[], font: PDFFont, bold: PDFFont) {
+  const W = pt(layout.pageW), H = pt(layout.pageH), m = pt(15)
+  const ink = rgb(0.12, 0.08, 0.2), mute = rgb(0.4, 0.4, 0.45)
+  const total = list.reduce((n, e) => n + e.qty, 0)
+  page.drawText(LIST_TITLE, { x: m, y: H - m - 14, size: 14, font: bold, color: ink })
+  page.drawText(`${total} ${total === 1 ? 'carta' : 'cartas'} · ${list.length} ${list.length === 1 ? 'nome' : 'nomes'} / ${total} ${total === 1 ? 'card' : 'cards'} · ${list.length} ${list.length === 1 ? 'name' : 'names'}`, { x: m, y: H - m - 30, size: 9, font, color: mute })
+  const size = 9, lh = 13, top = H - m - 52, rows = Math.max(1, Math.floor((top - m) / lh))
+  const cols = Math.min(3, Math.ceil(list.length / rows)), colW = (W - 2 * m) / Math.max(1, cols)
+  list.slice(0, rows * 3).forEach((e, i) => {
+    const c = Math.floor(i / rows), r = i % rows, x = m + c * colW, y = top - r * lh
+    page.drawRectangle({ x, y: y - 1.5, width: 7, height: 7, borderColor: mute, borderWidth: 0.5 })
+    page.drawText(String(e.qty), { x: x + 12, y, size, font: bold, color: ink })
+    // Helvetica só tem latim: nome impresso em outro alfabeto cai para o nome em inglês
+    const ok = (t: string) => { try { font.widthOfTextAtSize(t, size); return true } catch { return false } }
+    const full = ok(e.name) ? e.name : e.alt && ok(e.alt) ? e.alt : e.name.replace(/[^\x20-\x7e]/g, '?')
+    let name = full
+    while (name.length > 3 && font.widthOfTextAtSize(name, size) > colW - 36) name = name.slice(0, -2)
+    page.drawText(name === full ? name : name + '…', { x: x + 28, y, size, font, color: ink })
+  })
+  if (list.length > rows * 3) page.drawText(`+${list.length - rows * 3}`, { x: m, y: m, size, font, color: mute })
+}
+const LIST_TITLE = 'Lista do deck / Deck list'
