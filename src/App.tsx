@@ -17,6 +17,8 @@ import { addBack, idbBackStore, listBacks, removeBack, type MyBack } from './lib
 import { WIZARD_SHEET } from './lib/wizard'
 import { SAMPLE_SET, sampleDeck } from './lib/sample'
 import { Hero } from './Hero'
+import { AdSlot } from './AdSlot'
+import { ADS_SLOTS } from './lib/ads'
 import { HowItWorks } from './HowItWorks'
 import { applyDocLang, setUiLang, t, uiLang, type UiLang } from './lib/i18n'
 import { DEFAULT_PREFS, clearPrefs, isDefault, loadPrefs, savePrefs, type PrintPrefs } from './lib/prefs'
@@ -303,6 +305,8 @@ export default function App() {
   }, [howto])
   /** barra fixa só depois que o hero sai da tela (não compete com o CTA do hero) */
   const [heroVisible, setHeroVisible] = useState(true)
+  // consentimento de anúncios (banner LGPD vem em PR próprio)
+  const adConsent = false
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<Progress | null>(null)
   const [status, setStatus] = useState('')
@@ -507,8 +511,10 @@ export default function App() {
       : { src: faces[imageIndex]?.large ?? '', thumb: faces[imageIndex]?.normal ?? '', label: faces[imageIndex]?.name ?? t('Carta', 'Card'), rotate })
 
   return (
+    <div className={ADS_SLOTS ? 'layout has-side' : 'layout'}>
     <main>
       <Hero onTry={tryExample} onVisible={setHeroVisible} lang={ui} onLang={changeUi} />
+      <AdSlot kind="below-hero" consent={adConsent} />
 
 
       <section className={`s-list step${totalCards > 0 ? ' done' : ''}`}>
@@ -825,5 +831,7 @@ export default function App() {
         <p className="legal">Magic: The Gathering © Wizards of the Coast. {t('Não afiliado à Wizards of the Coast nem à Scryfall. Dados e imagens da', 'Not affiliated with Wizards of the Coast or Scryfall. Data and images from')} <a href="https://scryfall.com" target="_blank" rel="noreferrer">Scryfall</a>{t(', guardados em cache no seu navegador. As cartas do exemplo são fictícias.', ', cached in your browser. The sample cards are made up.')}</p>
       </footer>
     </main>
+    <AdSlot kind="side" consent={adConsent} />
+    </div>
   )
 }
