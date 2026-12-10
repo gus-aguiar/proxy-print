@@ -84,7 +84,7 @@ export function PrintAtHome() {
         <h2>Antes de imprimir o deck</h2>
         <ul className="guide-check">{CHECK.map((c) => <li key={c}>{c}</li>)}</ul>
       </section>
-      <p><a className="primary guide-cta" href="/">Montar o PDF das minhas cartas</a></p>
+      <p><a className="primary guide-cta" href="/">{uiLang() === 'en' ? 'Build the PDF of my cards' : 'Montar o PDF das minhas cartas'}</a></p>
     </main>
   )
 }

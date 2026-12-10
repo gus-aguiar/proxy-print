@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { setUiLang, uiLang, type UiLang } from './lib/i18n'
 import { KOFI_LINK, PIX_LINK, SUPPORTERS } from './lib/support'
+import { SiteFooter } from './SiteFooter'
 
 const TEXT = {
   pt: {
@@ -27,41 +28,54 @@ export function Support() {
   const [lang, setLang] = useState<UiLang>(uiLang())
   const T = TEXT[lang]
   return (
-    <main className="privacy support">
-      <nav className="privacy-nav">
-        <a href="/">{T.back}</a>
+    <main className="support">
+      <header className="page-head">
+        <a className="hero-brand" href="/">
+          <svg className="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="4" width="22" height="30" rx="3" transform="rotate(-10 18 19)" fill="var(--accent-soft)" /><rect x="12" y="6" width="22" height="30" rx="3" fill="var(--accent)" /><path d="M23 13l1.6 4.4L29 19l-4.4 1.6L23 25l-1.6-4.4L17 19l4.4-1.6z" fill="var(--accent-ink)" /></svg>
+          <span>Proxy Print</span>
+        </a>
         <span className="lang-toggle">
           {(['pt', 'en'] as const).map((l) => (
             <button key={l} className={l === lang ? 'on' : ''} aria-pressed={l === lang} onClick={() => { setUiLang(l); setLang(l) }}>{l.toUpperCase()}</button>
           ))}
         </span>
-      </nav>
-      <h1>{T.title}</h1>
-      <p className="support-lead">{T.lead}</p>
-      <section>
-        <h2>{T.amountsH}</h2>
+      </header>
+      <section className="support-intro">
+        <div>
+          <h1>{T.title}</h1>
+          <p className="support-lead">{T.lead}</p>
+          <a className="support-back" href="/">{T.back}</a>
+        </div>
+        <div className="support-art" aria-hidden="true">
+          <img className="b" src="/backs/mandala-violeta.thumb.webp" alt="" />
+          <img className="f" src={`/exemplo/coruja-astral${lang === 'en' ? '.en' : ''}.thumb.webp`} alt="" />
+        </div>
+      </section>
+      <section className="step">
+        <h2><span>1</span>{T.amountsH}</h2>
         <p>{lang === 'en' ? `Suggestion: ${AMOUNTS.en[0]}, ${AMOUNTS.en[1]} or ${AMOUNTS.en[2]}.` : `Sugestão: ${AMOUNTS.pt[0]}, ${AMOUNTS.pt[1]} ou ${AMOUNTS.pt[2]}.`} {T.amountsNote}</p>
       </section>
-      <section>
-        <h2>{T.useH}</h2>
+      <section className="step">
+        <h2><span>2</span>{T.useH}</h2>
         <ul>{T.use.map((u) => <li key={u}>{u}</li>)}</ul>
       </section>
-      <section>
-        <h2>{T.payH}</h2>
+      <section className="step">
+        <h2><span>3</span>{T.payH}</h2>
         {PIX_LINK || KOFI_LINK ? (
           <p className="support-pay">
-            {PIX_LINK && <a className="support-btn" href={PIX_LINK} target="_blank" rel="noopener noreferrer">{T.pix}</a>}
-            {KOFI_LINK && <a className="support-btn" href={KOFI_LINK} target="_blank" rel="noopener noreferrer">{T.kofi}</a>}
+            {PIX_LINK && <a className="primary support-btn" href={PIX_LINK} target="_blank" rel="noopener noreferrer">{T.pix}</a>}
+            {KOFI_LINK && <a className="primary support-btn" href={KOFI_LINK} target="_blank" rel="noopener noreferrer">{T.kofi}</a>}
           </p>
         ) : <p>{T.none}</p>}
       </section>
       {SUPPORTERS.length > 0 && (
-        <section>
-          <h2>{T.wallH}</h2>
-          <ul className="support-wall">{SUPPORTERS.map((s) => <li key={s}>{s}</li>)}</ul>
+        <section className="step">
+          <h2><span>♥</span>{T.wallH}</h2>
+          <ul className="support-wall">{SUPPORTERS.map((x) => <li key={x}>{x}</li>)}</ul>
           <p className="hint">{T.wallNote}</p>
         </section>
       )}
+      <SiteFooter />
     </main>
   )
 }
