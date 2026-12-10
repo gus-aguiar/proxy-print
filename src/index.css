@@ -386,3 +386,10 @@ h2 small { font-family: system-ui, sans-serif; font-weight: 500; }
 .site-footer .notice p { margin: 0; color: var(--ink); font-size: .88rem; line-height: 1.5; }
 .site-footer .notice strong { display: block; margin-bottom: 2px; }
 .site-footer .legal { margin: 0; font-size: .78rem; line-height: 1.5; color: var(--mute); }
+
+/* barra fixa: só depois do hero; aviso com fundo sólido; desativado distinto */
+.cta.at-rest { position: static; }
+.cta { background: var(--bg); box-shadow: 0 -10px 18px -14px rgb(40 10 90 / .35); }
+.cta.at-rest { box-shadow: none; background: transparent; }
+.print-warn { display: block; width: fit-content; max-width: 100%; margin: 0 auto 8px; padding: 6px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+.primary:disabled { background: var(--line); color: var(--mute); border: 0; box-shadow: none; cursor: not-allowed; }
