@@ -39,7 +39,6 @@ export function News() {
   const [lang, setLang] = useState<UiLang>(uiLang())
   const en = lang === 'en'
   return (
-    <>
       <main className="privacy news">
         <nav className="privacy-nav">
           <a href="/">{en ? '← Back to Proxy Print' : '← Voltar ao Proxy Print'}</a>
@@ -56,8 +55,7 @@ export function News() {
             <ul>{d.items[lang].map(([h, p]) => <li key={h}><strong>{h}.</strong> {p}</li>)}</ul>
           </section>
         ))}
+        <SiteFooter />
       </main>
-      <SiteFooter />
-    </>
   )
 }
