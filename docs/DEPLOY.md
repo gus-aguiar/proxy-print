@@ -58,3 +58,7 @@ O `deploy.sh` não envia compose por `scp` nem usa `minha-vps`. O `compose.yaml`
 - [x] Smoke-test em prod (provas em `vitrine-kit/provas/proxy-print/`)
 - [x] Registrar em `vitrine-kit/vps-estado.md`
 - [x] `mc-post deploys` a cada deploy
+
+## Domínio próprio (SEO)
+
+A URL pública fica só em `site.config.ts` (`DEFAULT_SITE_URL`); `SITE_URL=<url> npm run build` a sobrescreve. Dela saem canonical, hreflang (pt-BR, en = `?lang=en`, x-default), `og:url`/`og:image`, o JSON-LD FAQPage (gerado de `src/lib/faq.ts`), `sitemap.xml` e `robots.txt`. Cada rota de `ROUTES` ganha `<rota>/index.html` com o head dela (o `Caddyfile` serve `{path}/index.html`). Ao trocar o domínio: mude `DEFAULT_SITE_URL`, faça o deploy e envie o sitemap no Search Console.
