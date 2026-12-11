@@ -39,7 +39,7 @@ npm run backs             # regenerate the 300 dpi card backs (scripts/backs-art
 
 Gerador de folhas de proxy de MTG em PDF, 100% no navegador: cola a lista, escolhe idioma e arte de cada carta, verso (galeria própria ou upload) e baixa o PDF com o verso alinhado para frente e verso. Proxy não oficial, uso pessoal, não vender.
 
-Deploy: `docs/DEPLOY.md` · Decisões e escopo: `STRATEGY.md` · Pendências do Gustavo: `docs/DECISOES-PENDENTES.md`
+Deploy: `docs/DEPLOY.md` · Decisões e escopo: `STRATEGY.md`
 
 ## Licença / License
 

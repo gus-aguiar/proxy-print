@@ -32,6 +32,8 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+html { background: var(--bg); }
+
 body {
   margin: 0; color: var(--ink); background: var(--bg);
   background-image: radial-gradient(120% 60% at 50% -10%, var(--bg-2), transparent 70%);
