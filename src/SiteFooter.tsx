@@ -13,7 +13,7 @@ export function SiteFooter() {
           <a href="/imprimir-em-casa">{t('Imprimir em casa: papel, corte e sleeve', 'Printing at home (Portuguese)')}</a>
           <a href="/novidades">{t('Novidades', "What's new")}</a>
           <a href="/privacidade">{t('Privacidade', 'Privacy')}</a>
-          {SUPPORT_ON && <a href="/apoiar" target="_blank" rel="noopener noreferrer">{t('Apoiar (grátis para sempre)', 'Support (free forever)')}</a>}
+          {SUPPORT_ON && <a href="/apoiar" target="_blank" rel="noopener noreferrer">{t('Apoiar (o app é grátis)', 'Support (the app is free)')}</a>}
         </nav>
         <p className="legal">Magic: The Gathering © Wizards of the Coast. {t('Não afiliado à Wizards of the Coast nem à Scryfall. Dados e imagens da', 'Not affiliated with Wizards of the Coast or Scryfall. Data and images from')} <a href="https://scryfall.com" target="_blank" rel="noreferrer">Scryfall</a>{t(', guardados em cache no seu navegador. As cartas do exemplo são fictícias.', ', cached in your browser. The sample cards are made up.')} <a href="/privacidade">{t('Privacidade', 'Privacy')}</a></p>
       </footer>

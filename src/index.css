@@ -529,3 +529,4 @@ a.primary, a.primary:visited { color: #fff !important; background: linear-gradie
 .support section p, .support section li { line-height: 1.55; }
 .support-pay { display: flex; flex-wrap: wrap; gap: 10px; }
 .support-pay .primary { width: auto; padding: 0 22px; display: inline-flex; align-items: center; }
+.news .site-footer { margin-top: 24px; }
